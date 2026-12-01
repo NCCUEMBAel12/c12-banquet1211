@@ -1690,7 +1690,7 @@ const CUE = {
 function cueLines(pg, c){
   if(pg.k==='q' || pg.k==='qr'){ const B = bank(), Q = B[pg.i]; if(!Q) return [];
     if(pg.k==='q') return [`第 ${pg.i+1} 題。**${Q.q}**`, isOX(Q) ? '（OX 題：對的按 O，錯的按 X。）' : '（'+Q.o.map((o,j)=>'ABCD'[j]+' '+o).join('／')+'）', '（倒數結束後 2 秒會自動公布答案，不用按。）'];
-    return [`正確答案是：**${ansLabel(Q)}**`, '（看大螢幕上誰選了什麼，挑一兩位答錯的點名開個玩笑：「○○學長，這題你也敢錯？」控制在 1 分鐘內。）', ...(/創友會/.test(Q.q) ? ['這一題答錯的人不少。四大宗旨到底是哪四個？**今天創友會的理事長和秘書長都在現場，我們請本人來說明。**','**掌聲歡迎創友會郭土水理事長、施瑩佳秘書長上台！**','（按上方「投影幕臨時顯示：創友會時間」，投影幕會換成創友會的畫面；兩位講完，再按一次或按「下一步」就收起來，回到這一題。）','（兩位下台後）謝謝理事長、秘書長。四大宗旨大家這次記住了嗎？我們繼續下一題。'] : []), ...(pg.i===B.length-1 ? ['（這是最後一題，下一頁是快答排行榜。）'] : [])]; }
+    return [`正確答案是：**${ansLabel(Q)}**`, '（看大螢幕上誰選了什麼，挑一兩位答錯的點名開個玩笑：「○○學長，這題你也敢錯？」控制在 1 分鐘內。）', ...(/創友會/.test(Q.q) ? ['這一題答錯的人不少。四大宗旨到底是哪四個？**今天創友會的理事長和秘書長都在現場，我們請本人來說明。**','**掌聲歡迎創友會郭土水理事長、施瑩佳秘書長上台！**','（正解：第四個是「**服務利他**」，不是追求卓越。四大宗旨＝終身學習、勇於表現、樂於分享、服務利他；先不要自己講破，留給理事長說。）','（按上方「投影幕臨時顯示：創友會時間」，投影幕會換成創友會的畫面，上面有四大宗旨；兩位講完，再按一次或按「下一步」就收起來，回到這一題。）','（兩位下台後）謝謝理事長、秘書長。四大宗旨大家這次記住了嗎？我們繼續下一題。'] : []), ...(pg.i===B.length-1 ? ['（這是最後一題，下一頁是快答排行榜。）'] : [])]; }
   if(pg.k==='qrank') return ['9 題全部結束！來看看誰的記性最好，「拾記憶」排行榜。','（念前三名，請他們站起來接受掌聲。）','大家的記性比我想的還好，看來上課都有在聽。沒上榜的不用急，**後面還有兩個遊戲可以追分**，自己的名次在手機上看得到。','剛剛這九題，題題都是我們一起走過的這一年。而這一年能這麼精彩，是因為有一群人在前面帶著大家走。','**遊戲先暫停一下，手機可以先放下。**'];
   return CUE[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || [];
 }
@@ -2045,11 +2045,12 @@ const CY_LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAAJrCAMAAABHk
 function screenCY(){ // 創友會時間：不在翻頁順序裡，主持人按「創友會時間」才蓋上來，再按一次或按下一步就收起
   return `<div style="flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4cqw;padding:0 3cqw">
     <div style="background:#fff;border:.35cqw solid var(--ink);border-radius:2.4cqw;box-shadow:.5cqw .5cqw 0 var(--ink);padding:2.4cqw;height:74cqh;aspect-ratio:1;display:grid;place-items:center"><img src="${CY_LOGO}" alt="政大創業主班友好協會（創友會）logo" style="max-width:100%;max-height:100%;object-fit:contain"></div>
-    <div style="display:flex;flex-direction:column;gap:2.4cqh;min-width:0">
+    <div style="display:flex;flex-direction:column;gap:1.8cqh;min-width:0">
       <div class="s-sub" style="font-size:2.4cqw;letter-spacing:.2em">NCCU・EMBA ENTREPRENEURS CLUB</div>
-      <h1 class="s-title" style="font-size:8.4cqw;white-space:normal;line-height:1.1"><span class="s-gold">創友會</span></h1>
+      <h1 class="s-title" style="font-size:7cqw;white-space:normal;line-height:1.1"><span class="s-gold">創友會</span></h1>
       <div style="font-family:var(--f-display);font-weight:900;font-size:3.4cqw;color:#fff;text-shadow:.06em .06em 0 var(--ink);margin-top:-1cqh">政大創業主班友好協會</div>
       <div style="display:flex;flex-direction:column;gap:1.4cqh;margin-top:1cqh">${[['理事長','郭土水 學長'],['秘書長','施瑩佳 學姊']].map(x=>`<div style="display:flex;align-items:baseline;gap:1.6cqw;background:#fff;color:var(--ink);border:.3cqw solid var(--ink);border-radius:1.6cqw;padding:1.2cqh 2cqw;box-shadow:.4cqw .4cqw 0 var(--ink)"><span style="font-weight:900;font-size:2.2cqw;color:var(--pink);flex:none">${x[0]}</span><span style="font-family:var(--f-display);font-weight:900;font-size:3.6cqw">${x[1]}</span></div>`).join('')}</div>
+      <div style="margin-top:1cqh"><div style="font-weight:900;font-size:1.9cqw;color:#fff;letter-spacing:.3em;margin-bottom:1cqh">四大宗旨</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:.8cqw;margin-right:2cqw">${['終身學習','勇於表現','樂於分享','服務利他'].map(t=>`<div style="background:var(--yellow);color:var(--ink);border:.3cqw solid var(--ink);border-radius:1.4cqw;box-shadow:.35cqw .35cqw 0 var(--ink);padding:1.4cqh .4cqw;text-align:center;font-family:var(--f-display);font-weight:900;font-size:2.3cqw;white-space:nowrap">${t}</div>`).join('')}</div></div>
     </div></div>`;
 }
 function screenEnd(){
