@@ -1181,10 +1181,10 @@ function camWait(gs, i){ const g = gs[i]; if(!g) return -1; const t = gs.findInd
 function camReady(gs, i, r){ const w = camWait(gs, i); return w<0 || !!S().uploads[`${r}_${w}`]; }
 function assignCams(groups, vip, used = new Set()){ /* used：其他回合已經當過攝影師的人，這回合不再抽；整組都當過才會重複 */
   const P = S().players, n = groups.length;
-  const pick = m => { const ok = m.filter(id=>!(P[id]||{}).noPhone && !(P[id]||{}).gone), pref = ok.filter(id=>!vip.has(id)), fresh = pref.filter(id=>!used.has(id)), fresh2 = ok.filter(id=>!used.has(id)); return shuffle(fresh.length?fresh:pref.length?pref:fresh2.length?fresh2:ok.length?ok:m)[0]; };
+  const pick = m => { const ok = m.filter(id=>!(P[id]||{}).noPhone && !(P[id]||{}).gone), pref = ok.filter(id=>!vip.has(id)), fresh = pref.filter(id=>!used.has(id)), anyone = m.filter(id=>!vip.has(id) && !(P[id]||{}).gone); return shuffle(fresh.length?fresh:pref.length?pref:anyone)[0]; }; // 老師、班媽、輔導員、來賓一律不當攝影師
   const from = i => n<2 ? i : (n%2 && i>=n-3) ? (i===n-1 ? n-3 : i+1) : (i%2 ? i-1 : i+1);
   const taken = new Set(); // 保險：同一個人同一輪只會被派去幫一組拍
-  groups.forEach((g,i)=>{ const src = groups[from(i)].m, free = src.filter(id=>!taken.has(id)); g.cam = pick(free.length ? free : src); if(g.cam) taken.add(g.cam); });
+  groups.forEach((g,i)=>{ const src = groups[from(i)].m, free = src.filter(id=>!taken.has(id)); g.cam = pick(free) || pick(src) || pick(groups.flatMap((x,j)=> j===i ? [] : x.m).filter(id=>!taken.has(id))) || pick(g.m) || null; /* 來源組沒有合適的人：改從其他組找，再不行由本組學長姐自拍，就是不派貴賓 */ if(g.cam) taken.add(g.cam); });
 }
 function placeLate(groups, r, id){
   const pc = pairCounts(allGroups(), r);
