@@ -1691,7 +1691,7 @@ const CUE = {
   'card:11': ['今天晚上，我們撿回了心意、記憶、夥伴、時光，還有滿滿的笑容。','謝謝第一屆班聯會這一年的付出，也祝福第二屆班聯會，帶著大家繼續往下走。**畢業不是結束，我們的故事才正要開始。**','接下來是歡唱和自由交流時間，**KTV 開放點歌**，大家盡量唱、盡量聊、盡量拍。今晚的合照都在手機「照片牆」。','（21:15 賦歸）時間也晚了，謝謝各位老師、貴賓和學長姐今晚的參與。**回家路上請注意安全，有喝酒的請不要開車。**創十二，我們下次見！']
 };
 function cueLines(pg, c){
-  if(c.bd) return ['〔蛋糕推出來，蠟燭點好〕','等一下！開唱之前，今天現場有**壽星**。'+(c.bdn?`**${c.bdn}**，請到台前來！`:''),'KTV 的第一首歌，我們全場一起唱：**生日快樂歌**。音樂請下！','（唱完）許願、吹蠟燭！**生日快樂！**','（請壽星說一句話，30 秒內；蛋糕交給工作人員切。）','（再按一次「慶生畫面」或「下一步」收起，回到流程，正式開唱。）'];
+  if(c.bd) return ['〔蛋糕推出來，蠟燭點好〕','等一下！開唱之前，今天現場有**壽星**。'+(c.bdn?`**${c.bdn}**，請到台前來！`:''),'我們全場一起唱**生日快樂歌**！（畫面一打開，系統會自動播伴奏：先三聲預備拍，然後連唱兩遍，不用另外點歌。）','（唱完）許願、吹蠟燭！**生日快樂！**','（請壽星說一句話，30 秒內；蛋糕交給工作人員切。）','（再按一次「慶生畫面」或「下一步」收起，回到流程，正式開唱。）'];
   if(pg.k==='q' || pg.k==='qr'){ const B = bank(), Q = B[pg.i]; if(!Q) return [];
     if(pg.k==='q') return [`第 ${pg.i+1} 題。**${Q.q}**`, isOX(Q) ? '（OX 題：對的按 O，錯的按 X。）' : '（'+Q.o.map((o,j)=>'ABCD'[j]+' '+o).join('／')+'）', '（倒數結束後 2 秒會自動公布答案，不用按。）'];
     return [`正確答案是：**${ansLabel(Q)}**`, '（看大螢幕上誰選了什麼，挑一兩位答錯的點名開個玩笑：「○○學長，這題你也敢錯？」控制在 1 分鐘內。）', ...(/創友會/.test(Q.q) ? ['這一題答錯的人不少。四大宗旨到底是哪四個？**今天創友會的理事長和秘書長都在現場，我們請本人來說明。**','**掌聲歡迎創友會郭土水理事長、施瑩佳秘書長上台！**','（正解：第四個是「**服務利他**」，不是追求卓越。四大宗旨＝終身學習、勇於表現、樂於分享、服務利他；先不要自己講破，留給理事長說。）','（按上方「投影幕臨時顯示：創友會時間」，投影幕會換成創友會的畫面，上面有四大宗旨；兩位講完，再按一次或按「下一步」就收起來，回到這一題。）','（兩位下台後）謝謝理事長、秘書長。四大宗旨大家這次記住了嗎？我們繼續下一題。'] : []), ...(pg.i===B.length-1 ? ['（這是最後一題，下一頁是快答排行榜。）'] : [])]; }
@@ -2649,7 +2649,7 @@ const MUSIC = {
 };
 // 哪一頁配哪種氣氛；回傳 null＝安靜（致詞時）
 function musicMood(c){
-  if(c.bd) return null; // 驚喜慶生：系統音樂靜音，讓 KTV 伴奏唱生日歌
+  if(c.bd) return null; // 驚喜慶生：背景音樂靜音，改播內建的生日快樂歌伴奏（auBirthday）
   if(c.cy) return 'soft'; // 創友會時間有人在台上說話：音樂小聲
   if(c.phase==='card') return ({6:'song', 7:'chill', 8:'grand', 9:'party', 10:'chill', 11:'chill', 13:'partysoft', 14:'soft', 15:'handover'})[c.card] || null; // 14 伴手禮介紹（小聲）、15 頒感謝獎盃（接續信物交接那首） // 13＝第二屆團隊介紹
   if(c.phase==='lobby' || c.phase==='rundown') return 'chill';
@@ -2711,8 +2711,26 @@ function auStep(m, s, t, spb){
   if(m.bass[k]>=0) tone(t, root-12, spb*1.8, 'triangle', .22, AU.mus);
   if(m.arp[k]>=0) tone(t, root+m.oct+ch[m.arp[k]], spb*2.2, m.lead, m.lead==='square' ? .045 : .09, AU.mus);
 }
+/* 驚喜慶生：內建生日快樂歌伴奏（合成音，不用音檔）。慶生畫面一打開：三聲預備拍 → 連唱兩遍；畫面收起就停 */
+const BD_TUNE = [[60,.75],[60,.25],[62,1],[60,1],[65,1],[64,2],[60,.75],[60,.25],[62,1],[60,1],[67,1],[65,2],[60,.75],[60,.25],[72,1],[69,1],[65,1],[64,1],[62,1],[70,.75],[70,.25],[69,1],[65,1],[67,1],[65,3]]; // [音高, 拍數]，F 大調、三拍子，前兩個音是弱起
+const BD_BASS = [53,48,48,53,53,58,53,53]; // 每小節的根音：F C C F F Bb F F
+function auBirthday(){
+  if(!auOn()) return; auBirthdayStop();
+  const x = AU.ctx, g = AU.bdG = x.createGain(), beat = .62, t0 = x.currentTime + .9; g.gain.value = 1; g.connect(AU.master);
+  for(let k=0;k<3;k++) tone(t0 + k*beat, 84, .12, 'square', .12, g); // 預備拍：三下
+  let t = t0 + 3*beat - beat; // 弱起佔預備小節的最後一拍
+  for(let rep=0; rep<2; rep++){
+    const start = t; let u = t;
+    BD_TUNE.forEach(([m,b])=>{ const d = b*beat; tone(u, m+12, d*1.05, 'triangle', .34, g); tone(u, m, d*1.05, 'sine', .22, g); u += d; });
+    BD_BASS.forEach((r,i)=>{ const bt = start + beat + i*3*beat; tone(bt, r-12, beat*2.6, 'triangle', .3, g); [1,2].forEach(k=>[0,4,7].forEach(iv=>tone(bt + k*beat, r+12+(r===48&&iv===4?4:iv), beat*.8, 'sine', .07, g))); });
+    t = u; // 第二遍的弱起直接接在長音後面
+  }
+  AU.bdEnd = t;
+}
+function auBirthdayStop(){ const g = AU.bdG; if(!g) return; try{ g.gain.setTargetAtTime(0, AU.ctx.currentTime, .05); setTimeout(()=>{ try{ g.disconnect(); }catch(e){} }, 400); }catch(e){} AU.bdG = null; }
 function auSync(){ // 進度一變就呼叫：調音量、換氣氛（先淡出再換）
   if(!AU.ctx) return; const c = ctrl(), t = AU.ctx.currentTime, vol = c.vol==null ? .6 : c.vol;
+  { const on = auActive() && !!c.bd && !AU.localMute; if(on !== !!AU.bdOn){ AU.bdOn = on; if(on) auBirthday(); else auBirthdayStop(); } }
   AU.master.gain.setTargetAtTime(auActive() ? vol : 0, t, .08);
   const want = (auActive() && c.mus!==false && !AU.localMute) ? musicMood(c) : null;
   if(want===AU.want) return; AU.want = want;
