@@ -2059,11 +2059,13 @@ function screenZoom(c){ // 主持人點某一組的合照：投影幕把那張�
   </div>`;
 }
 function screenBD(){ // 驚喜慶生：不在翻頁順序和活動流程裡，主持人按「慶生畫面」才蓋上來
-  const names = String(ctrl().bdn||'').split(/[、,，\s]+/).filter(Boolean);
-  return `<div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqh;text-align:center;padding:0 4cqw">
-    <div style="font-size:9cqw;line-height:1">🎂</div>
-    <h1 class="s-title" style="font-size:9cqw;white-space:normal"><span class="s-gold">生日快樂</span></h1>
-    ${names.length ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:1.6cqw">${names.map(n=>`<div style="background:#fff;color:var(--ink);border:.35cqw solid var(--ink);border-radius:2cqw;box-shadow:.5cqw .5cqw 0 var(--ink);padding:1.6cqh 3cqw;font-family:var(--f-display);font-weight:900;font-size:${names.length>3?4.4:6}cqw">${esc(n)}</div>`).join('')}</div>` : ''}
+  const names = String(ctrl().bdn||'').split(/[、,，\s]+/).filter(Boolean), pic = n => { const k = Object.keys(OFF_IMG).find(k=>n.endsWith(k)); return k ? OFF_IMG[k] : ''; }; // 幹部有現成的人像（第二屆團隊介紹那一頁的）就一起放
+  const big = names.length<=3, card = n => `<div style="background:#fff;color:var(--ink);border:.35cqw solid var(--ink);border-radius:2cqw;box-shadow:.5cqw .5cqw 0 var(--ink);padding:1.2cqh 2.6cqw;font-family:var(--f-display);font-weight:900;font-size:${big?5:4}cqw;white-space:nowrap">${esc(n)}</div>`;
+  const who = names.map(n=>{ const p = pic(n); return `<div style="display:flex;flex-direction:column;align-items:center;gap:1cqh;min-height:0">${p?`<img src="${p}" alt="" style="height:${big?40:26}cqh;width:auto;filter:drop-shadow(0 .6cqw 0 rgba(27,20,64,.45))">`:''}${card(n)}</div>`; }).join('');
+  const hasPic = names.some(pic);
+  return `<div style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${hasPic?1.6:3}cqh;text-align:center;padding:0 4cqw">
+    <h1 class="s-title" style="font-size:${hasPic?7:9}cqw;white-space:nowrap"><span style="font-size:.8em">🎂</span> <span class="s-gold">生日快樂</span> <span style="font-size:.8em">🎂</span></h1>
+    ${names.length ? `<div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2.4cqw;min-height:0">${who}</div>` : ''}
     <div style="font-family:var(--f-display);font-weight:900;font-size:3cqw;color:#fff;text-shadow:.06em .06em 0 var(--ink)">創十二全體　祝你生日快樂</div>
   </div>`;
 }
