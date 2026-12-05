@@ -1948,9 +1948,13 @@ function screenChat(c){ // 先聊近況：各組組員＋話題，右上角倒�
 function screenPhoto(c){
   const r = c.photoRound;
   if(c.intro>=0 && ROUNDS[c.intro]) return screenIntro(c.intro);
-  if(r<0 || c.roundState==='idle') return gameIntro('var(--pink, #ff3d8b)','合照','遊戲三｜指定姿勢合照','拾笑容',[`共 ${ROUNDS.length} 回合`,'別組幫你拍','越快分數越高'],
-    ['看手機，找到跟你同組的隊友','照手機上的指定姿勢和示意圖擺好','別組派來的攝影師幫你們拍照、上傳','互拍的兩組一先一後，越快越高分'],
-    ROUNDS.map((R,i)=>`<span class="s-gold num">R${i+1}</span> ${esc(R.title)}・${R.teams?`全場分 ${R.teams} 大隊`:`約 ${R.size} 人一組`}`).join('　→　'));
+  if(r<0 || c.roundState==='idle') return `<div class="s-head"><h1 class="s-title">遊戲三・<span class="s-gold">拾笑容</span></h1><span class="s-sub">指定姿勢合照・共 ${ROUNDS.length} 回合</span></div>
+    <div style="flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;gap:2.4cqw;padding:1cqh 0 2cqh">
+    ${ROUNDS.map((R,i)=>{ const art = PA((R.must||R.poses||[])[0]||''); return `${i?'<div style="align-self:center;font-family:var(--f-display);font-weight:900;font-size:5cqw;color:var(--yellow);text-shadow:.06em .06em 0 var(--ink)">→</div>':''}<div style="flex:1;min-width:0;max-width:40cqw;background:#fff;color:var(--ink);border:.35cqw solid var(--ink);border-radius:2.4cqw;box-shadow:0 .8cqw 0 var(--ink);padding:1.6cqh 1.8cqw;display:flex;flex-direction:column;align-items:center;gap:1cqh;transform:rotate(${i%2?'.6':'-.6'}deg)">
+      <div style="display:flex;align-items:center;gap:1.2cqw;align-self:flex-start"><span style="font-family:var(--f-num);font-weight:700;font-size:4.4cqw;line-height:1;background:${R.color};border:.3cqw solid var(--ink);border-radius:1.2cqw;padding:.3cqw 1.2cqw">R${i+1}</span><span style="font-family:var(--f-display);font-weight:900;font-size:3.6cqw;white-space:nowrap">${esc(R.title)}</span></div>
+      ${art?`<div style="flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:hidden"><div style="height:100%;aspect-ratio:1/1;max-width:100%">${art}</div></div>`:'<div style="flex:1"></div>'}
+      <div style="font-weight:900;font-size:2.3cqw;white-space:nowrap">${R.teams?`全場分 ${R.teams} 大隊`:`約 ${R.size} 人一組`}・${esc(R.level)}</div></div>`; }).join('')}</div>
+    <div class="s-sub" style="text-align:center;flex:none">每一回合都會重新分組、換新姿勢；怎麼玩，下一頁說明</div>`;
   if(c.roundState==='done') return screenResult(r);
   if(c.roundState==='chat') return screenChat(c);
   const R = ROUNDS[r], gs = allGroups()[r]||[], ranks = photoRanks(r), done = ranks.length, n = gs.length;
