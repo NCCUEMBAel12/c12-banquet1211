@@ -1054,6 +1054,20 @@ function allGroups(){ const j = ctrl().groupsJson || '[]'; if(j!==_gj){ _gj=j; t
 const players = () => Object.entries(S().players).map(([id,p])=>({id,...p})).sort((a,b)=>(a.at||0)-(b.at||0));
 const pname = id => (S().players[id]||{}).name || '（未知）';
 
+function poppers(n=3){ // 拉炮：左下、右下兩個角落往中間上方噴彩帶和紙片，連放 n 次
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const fr = document.querySelector('#viewScreen .frame') || document.querySelector('.frame'), bx = fr ? fr.getBoundingClientRect() : {left:0, top:0, width:innerWidth, height:innerHeight};
+  const c=document.createElement('canvas'); c.style.cssText=`position:fixed;left:${bx.left}px;top:${bx.top}px;width:${bx.width}px;height:${bx.height}px;pointer-events:none;z-index:50`; document.body.appendChild(c);
+  const W=c.width=Math.round(bx.width), H=c.height=Math.round(bx.height), x=c.getContext('2d'), cols=['#ff3d7f','#ffc928','#12bfae','#ffffff','#ff7a2f','#8fd3ff'], k=W/1280;
+  let P=[]; const t0=performance.now(), gap=1100, life=gap*(n-1)+3600; let fired=0;
+  const shot = side => { for(let i=0;i<110;i++){ const a = (side<0 ? -1 : 1) * (Math.PI*(.12+Math.random()*.3)), v = (16+Math.random()*20)*k; // 往內上方的扇形
+      P.push({x: side<0 ? 0 : W, y:H, vx: (side<0?1:-1)*Math.cos(Math.abs(a))*v, vy:-Math.sin(Math.abs(a))*v*1.25, s:(8+Math.random()*10)*k, r:Math.random()*6, vr:(Math.random()-.5)*.5, c:cols[i%cols.length], rib: i%5===0, w:Math.random()*6}); } };
+  (function f(t){ const el=t-t0; while(fired<n && el>=fired*gap){ shot(-1); shot(1); fired++; if(typeof sfxPop==='function') sfxPop(); }
+    x.clearRect(0,0,W,H); P.forEach(p=>{ p.vy+=.42*k; p.vx*=.985; p.vy*=.985; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; x.save(); x.translate(p.x,p.y); x.rotate(p.r); x.fillStyle=p.c;
+      if(p.rib){ x.beginPath(); for(let j=0;j<6;j++) x.lineTo((j-3)*p.s*.7, Math.sin(j*1.3+p.w+el/120)*p.s*.5); x.lineWidth=Math.max(2,p.s*.28); x.strokeStyle=p.c; x.lineCap='round'; x.stroke(); } else x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);
+      x.restore(); }); P=P.filter(p=>p.y<H+40);
+    if(el<life) requestAnimationFrame(f); else c.remove(); })(t0);
+}
 function party(){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const c=document.createElement('canvas'); c.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50'; document.body.appendChild(c);
@@ -1636,7 +1650,7 @@ function hostLive(c){
       ${VIEW==='all' ? '' : `<div><div class="muted" style="font-size:13px;font-weight:700;margin-bottom:6px">投影幕現在的畫面</div><div class="mirror"><div class="frame"><div class="stage">${screenHTML(c).replace(/\sid="[^"]*"/g,'')}</div></div></div></div>`}
       ${gm ? `<button class="btn" data-act="goGame">看${gm}的詳細狀況</button>` : ''}
       ${slot && slot.host ? `<div class="note">${esc(slot.host)}</div>` : ''}
-      <div class="hrow"><span class="muted" style="font-size:14px">投影幕臨時顯示：</span><button class="btn ${c.rd?'gold':''}" data-act="rdScreen">${c.rd?'收起活動流程':'活動流程'}</button><button class="btn ${c.cy?'gold':''}" data-act="cyScreen">${c.cy?'收起創友會時間':'創友會時間'}</button>${BD_SHOW ? `<button class="btn ${c.bd?'gold':''}" data-act="bdScreen">${c.bd?'收起慶生畫面':'🎂 慶生畫面'}</button><button class="btn" data-act="bdName">壽星：${c.bdn?esc(c.bdn):'未設定'}</button>` : ''}<button class="btn ${c.qr?'gold':''}" data-act="qrScreen">${c.qr?'收起報到畫面':'報到畫面'}</button></div>
+      <div class="hrow"><span class="muted" style="font-size:14px">投影幕臨時顯示：</span><button class="btn ${c.rd?'gold':''}" data-act="rdScreen">${c.rd?'收起活動流程':'活動流程'}</button><button class="btn ${c.cy?'gold':''}" data-act="cyScreen">${c.cy?'收起創友會時間':'創友會時間'}</button>${BD_SHOW ? `<button class="btn ${c.bd?'gold':''}" data-act="bdScreen">${c.bd?'收起慶生畫面':'🎂 慶生畫面'}</button><button class="btn" data-act="bdName">壽星：${c.bdn?esc(c.bdn):'未設定'}</button>${c.bd?'<button class="btn" data-act="bdPop">🎉 再放一次拉炮</button>':''}` : ''}<button class="btn ${c.qr?'gold':''}" data-act="qrScreen">${c.qr?'收起報到畫面':'報到畫面'}</button></div>
       <div class="hrow"><span class="muted" style="font-size:14px">音樂：</span><button class="btn ${c.mus===false?'':'gold'}" data-act="musToggle">${c.mus===false ? '已關閉' : '播放中'}</button>
         <button class="btn" data-act="volStep" data-d="-1" aria-label="小聲一點">−</button><b class="num">音量 ${Math.round((c.vol==null?.6:c.vol)*100)}%</b><button class="btn" data-act="volStep" data-d="1" aria-label="大聲一點">＋</button>
         <span class="muted" style="font-size:13px">${c.mus===false ? '' : musicMood(c) ? '這一頁：'+MOOD_NAME[musicMood(c)]+'配樂'+((MUSIC[auBase(musicMood(c))]||[]).length ? '（'+MUSIC[auBase(musicMood(c))].length+' 首輪播）' : '') : '這一頁：安靜（致詞）'}</span></div>
@@ -1691,7 +1705,7 @@ const CUE = {
   'card:11': ['今天晚上，我們撿回了心意、記憶、夥伴、時光，還有滿滿的笑容。','謝謝第一屆班聯會這一年的付出，也祝福第二屆班聯會，帶著大家繼續往下走。**畢業不是結束，我們的故事才正要開始。**','接下來是歡唱和自由交流時間，**KTV 開放點歌**，大家盡量唱、盡量聊、盡量拍。今晚的合照都在手機「照片牆」。','（21:15 賦歸）時間也晚了，謝謝各位老師、貴賓和學長姐今晚的參與。**回家路上請注意安全，有喝酒的請不要開車。**創十二，我們下次見！']
 };
 function cueLines(pg, c){
-  if(c.bd) return ['〔蛋糕推出來，蠟燭點好〕','等一下！開唱之前，今天現場有**壽星**。'+(c.bdn?`**${c.bdn}**，請到台前來！`:''),'我們全場一起唱**生日快樂歌**！（畫面一打開，系統會自動播伴奏：先三聲預備拍，然後連唱兩遍，不用另外點歌。）','（唱完）許願、吹蠟燭！**生日快樂！**','（請壽星說一句話，30 秒內；蛋糕交給工作人員切。）','（再按一次「慶生畫面」或「下一步」收起，回到流程，正式開唱。）'];
+  if(c.bd) return ['〔蛋糕推出來，蠟燭點好〕','等一下！開唱之前，今天現場有**壽星**。'+(c.bdn?`**${c.bdn}**，請到台前來！`:''),'我們全場一起唱**生日快樂歌**！（畫面一打開，系統會自動播伴奏：先三聲預備拍，然後連唱兩遍，不用另外點歌。）','（唱完）許願、吹蠟燭！**生日快樂！**（吹完蠟燭可以按「🎉 再放一次拉炮」。）','（請壽星說一句話，30 秒內；蛋糕交給工作人員切。）','（再按一次「慶生畫面」或「下一步」收起，回到流程，正式開唱。）'];
   if(pg.k==='q' || pg.k==='qr'){ const B = bank(), Q = B[pg.i]; if(!Q) return [];
     if(pg.k==='q') return [`第 ${pg.i+1} 題。**${Q.q}**`, isOX(Q) ? '（OX 題：對的按 O，錯的按 X。）' : '（'+Q.o.map((o,j)=>'ABCD'[j]+' '+o).join('／')+'）', '（倒數結束後 2 秒會自動公布答案，不用按。）'];
     return [`正確答案是：**${ansLabel(Q)}**`, '（看大螢幕上誰選了什麼，挑一兩位答錯的點名開個玩笑：「○○學長，這題你也敢錯？」控制在 1 分鐘內。）', ...(/創友會/.test(Q.q) ? ['這一題答錯的人不少。四大宗旨到底是哪四個？**今天創友會的理事長和秘書長都在現場，我們請本人來說明。**','**掌聲歡迎創友會郭土水理事長、施瑩佳秘書長上台！**','（正解：第四個是「**服務利他**」，不是追求卓越。四大宗旨＝終身學習、勇於表現、樂於分享、服務利他；先不要自己講破，留給理事長說。）','（按上方「投影幕臨時顯示：創友會時間」，投影幕會換成創友會的畫面，上面有四大宗旨；兩位講完，再按一次或按「下一步」就收起來，回到這一題。）','（兩位下台後）謝謝理事長、秘書長。四大宗旨大家這次記住了嗎？我們繼續下一題。'] : []), ...(pg.i===B.length-1 ? ['（這是最後一題，下一頁是快答排行榜。）'] : [])]; }
@@ -1815,6 +1829,7 @@ function joinURL(){ return location.href.split('#')[0]; }
 function screenHTML(c){ // 投影幕這一頁的內容；主持人畫面的縮圖也用同一份
   if(c.qr) return screenCheckin();
   if(c.cy) return screenCY();
+  { const key = c.bd ? 'on'+(c.pop||0) : ''; if(key !== (window._bdPop||'')){ window._bdPop = key; if(c.bd) setTimeout(()=>poppers(3), 350); } } // 慶生畫面一打開就放拉炮；主持人按「再放一次」也會放
   if(c.bd) return screenBD();
   if(c.zk && S().uploads[c.zk]) return screenZoom(c);
   if(c.rd || c.phase==='rundown') return screenRundown(c);
@@ -2188,6 +2203,7 @@ const A = {
   rdScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()){ $('#pinBox').hidden = false; $('#sPin').value=''; $('#sPin').focus(); return; } store.patch('meta','control',{rd:!ctrl().rd, qr:false, cy:false, bd:false, zk:''}); },
   zoomScreen(b){ if(!isHostClient()) return; const k = b.dataset.k; store.patch('meta','control',{zk: ctrl().zk===k ? '' : k, qr:false, rd:false, cy:false, bd:false}); },
   bdScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; store.patch('meta','control',{bd:!ctrl().bd, qr:false, rd:false, cy:false, zk:''}); },
+  bdPop(b){ if(b && b.blur) b.blur(); if(!isHostClient() || !ctrl().bd) return; store.patch('meta','control',{pop:Date.now()}); },
   bdName(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; const n = prompt('壽星的名字（多位用「、」分開；留空白就只顯示生日快樂）', ctrl().bdn||''); if(n!=null) store.patch('meta','control',{bdn:n.trim()}); },
   cyScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; store.patch('meta','control',{cy:!ctrl().cy, qr:false, rd:false, bd:false, zk:''}); },
   screenPin(){ if($('#sPin').value===CONFIG.hostPin){ hostOK = true; SS.set('c12host','1'); $('#pinBox').hidden = true; } else $('#sPinErr').textContent = '密碼不對'; },
@@ -2739,6 +2755,7 @@ function auSync(){ // 進度一變就呼叫：調音量、換氣氛（先淡出�
   clearTimeout(AU.sw); AU.sw = setTimeout(()=>{ const prev = AU.mood; AU.mood = AU.want; AU.step = 0; AU.next = 0; if(AU.mood !== prev) auTrack(AU.mood, !!AU.mood && prev!==undefined && AU.idx[AU.mood]!=null); if(AU.mood) AU.mus.gain.setTargetAtTime(auGain(AU.mood), AU.ctx.currentTime, .6); }, 1100); // 換歌後漸強約 2 秒
 }
 /* 提示音：倒數最後幾秒每秒一聲，時間到三聲 */
+function sfxPop(){ if(!auOn()) return; const t = AU.ctx.currentTime; noiseHit(t, .16, .55, 'bandpass', 1400, AU.master); noiseHit(t+.02, .3, .25, 'highpass', 4500, AU.master); tone(t, 50, .18, 'sine', .5, AU.master); }
 function sfxTick(left){ if(!auOn()) return; const t = AU.ctx.currentTime; tone(t, left<=3 ? 88 : 81, .11, 'square', .16, AU.master); window._sfxN = (window._sfxN||0)+1; }
 function sfxTimeUp(){ if(!auOn()) return; const t = AU.ctx.currentTime;
   tone(t, 76, .16, 'square', .2, AU.master); tone(t+.19, 76, .16, 'square', .2, AU.master); tone(t+.38, 64, .9, 'sawtooth', .22, AU.master); tone(t+.38, 52, .9, 'triangle', .3, AU.master);
