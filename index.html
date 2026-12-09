@@ -452,6 +452,7 @@ body.tri .pnav{position:sticky;bottom:-12px;margin:12px -12px -12px}
 .intro-l{display:flex;flex-direction:column;gap:1.8cqh;align-items:flex-start}
 .rno{font-family:var(--f-num);font-weight:700;font-size:11cqw;line-height:1;color:var(--ink);background:var(--rc);border:.5cqw solid var(--ink);border-radius:3cqw;padding:.6cqw 2.4cqw;box-shadow:0 1cqw 0 var(--ink);transform:rotate(-4deg);margin-bottom:1.5cqh}
 .intro .s-title{font-size:6.4cqw}
+.pl-i{padding:9px 0;border-bottom:1.5px dashed rgba(27,20,64,.18)}.pl-i:last-child{border-bottom:0}.pl-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:16px}.pl-m{font-size:13px}.pl-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pl-a .btn{padding:3px 10px;font-size:13px;min-height:0;border-width:2px;border-radius:999px;box-shadow:0 2px 0 var(--ink)}
 .ichips{display:flex;flex-wrap:wrap;gap:.8cqw}
 .intro.hasart .intro-l{gap:1.1cqh}.intro.hasart .rno{font-size:5.6cqw;border-radius:1.8cqw;box-shadow:0 .6cqw 0 var(--ink);margin-bottom:.4cqh}.intro.hasart .s-title{font-size:4.8cqw}.intro.hasart .ichips{gap:.5cqw;flex-wrap:nowrap}.intro.hasart .ichips span{font-size:1.3cqw;padding:.15cqw .9cqw;white-space:nowrap}.intro.hasart .rno{font-size:4.6cqw}.intro.hasart .s-title{font-size:4.2cqw}
 .iart{width:100%}.iart svg{display:block;width:100%;height:auto;max-height:47cqh}
@@ -1745,14 +1746,14 @@ function prepWipe(){ return `<div class="card" style="display:flex;flex-directio
   <div class="hrow">${window._wipeArm ? `<button class="btn pri" data-act="wipe2">確定全部清空</button><button class="btn" data-act="wipe0">取消</button>` : `<button class="btn warn" data-act="wipe1">清空所有資料…</button>`}</div></div>`; }
 function hostCheckin(){
   const ps = players(), ag = allGroups(), absent = roster().filter(x=>!ps.some(p=>p.name===x.name));
+  const adj = p => p.gone || p.mc || noG2(p) || p.noG3, F = window._ckF || 'all', list = F==='vip' ? ps.filter(isVip) : F==='adj' ? ps.filter(adj) : ps; // 報到名單改成精簡清單＋分類，手機上不用滑很久
   return `<div class="stats" style="margin-bottom:12px"><div class="stat"><div class="v num">${ps.length}</div><div class="k">已報到</div></div><div class="stat"><div class="v num">${ps.filter(p=>!p.gone).length}</div><div class="k">目前在場</div></div><div class="stat"><div class="v num">${ps.filter(p=>p.gone).length}</div><div class="k">先行離席</div></div>${ROLES.map(r=>`<div class="stat"><div class="v num">${ps.filter(p=>p.role===r).length}</div><div class="k">${r}</div></div>`).join('')}</div>
   <div class="card"><b>已報到 ${ps.length} 人</b>${PREVIEW?' <button class="btn sim" data-act="simJoin">模擬再來 3 位晚到</button>':''}
     ${absent.length?`<div class="note" style="margin-top:8px">名冊上還沒報到 ${absent.length} 人：${absent.map(x=>esc(x.name)).join('、')}</div>`:''}
-    <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>#</th><th>姓名</th><th>身分</th><th>性別</th><th>原組別</th>${ROUNDS.map((_,i)=>`<th>R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
-    ${ps.map((p,i)=>`<tr><td class="num">${i+1}</td><td style="${p.gone?'opacity:.5':''}">${esc(p.name)}${p.mc?' <span class="role vip">主持人</span>':''}${p.gone?' <span class="role">已離席</span>':''}</td><td><span class="role ${isVip(p)?'vip':''}">${esc(roleLabel(p))}</span></td><td>${esc(p.gender||'–')}</td><td>${esc(p.team||'–')}</td>
-      ${ROUNDS.map((_,r)=>{const gi=(ag[r]||[]).findIndex(g=>g.m.includes(p.id)); return `<td class="num">${gi<0?'–':gi+1}</td>`;}).join('')}
-      <td><button class="btn" data-act="goneToggle" data-id="${p.id}" style="${p.gone?'background:var(--yellow)':''}">${p.gone?'✓ 已離席・改回在場':'先行離席'}</button> ${window._delArm===p.id?`<button class="btn pri" data-act="delP2" data-id="${p.id}">確定移除</button>`:`<button class="btn" data-act="delP" data-id="${p.id}">移除</button>`} <button class="btn" data-act="mcToggle" data-id="${p.id}" style="${p.mc?'background:var(--yellow)':''}">${p.mc?'✓ 主持人下場中':'設為主持人'}</button> <button class="btn" data-act="g2Toggle" data-id="${p.id}" style="${noG2(p)?'background:var(--yellow)':''}">${noG2(p)?'✓ 不玩遊戲二':'不玩遊戲二'}</button> <button class="btn" data-act="g3Toggle" data-id="${p.id}" style="${p.noG3?'background:var(--yellow)':''}">${p.noG3?'✓ 不玩遊戲三':'不玩遊戲三'}</button></td></tr>`).join('')}
-    </tbody></table></div></div>`;
+    <nav class="hsub" style="margin:10px 0 2px">${[['all','全部 '+ps.length],['vip','師長來賓 '+ps.filter(isVip).length],['adj','有調整的 '+ps.filter(adj).length]].map(([k,t])=>`<button data-act="ckF" data-f="${k}" aria-pressed="${F===k}">${t}</button>`).join('')}</nav>
+    <div class="pl">${list.length ? list.map(p=>{ const i = ps.indexOf(p), on = 'background:var(--yellow)'; return `<div class="pl-i"><div class="pl-h"><span class="num muted">${i+1}</span><b style="${p.gone?'opacity:.5':''}">${esc(p.name)}</b><span class="role ${isVip(p)?'vip':''}">${esc(roleLabel(p))}</span>${p.mc?'<span class="role vip">主持人</span>':''}${p.gone?'<span class="role">已離席</span>':''}<span class="muted pl-m">${[p.gender, p.team, ...ROUNDS.map((_,r)=>{ const gi=(ag[r]||[]).findIndex(g=>g.m.includes(p.id)); return gi<0 ? '' : `R${r+1} 第${gi+1}${ROUNDS[r].teams?'隊':'組'}`; })].filter(Boolean).map(esc).join('・')}</span></div>
+      <div class="pl-a"><button class="btn" data-act="goneToggle" data-id="${p.id}" style="${p.gone?on:''}">${p.gone?'✓ 已離席':'離席'}</button><button class="btn" data-act="g2Toggle" data-id="${p.id}" style="${noG2(p)?on:''}">${noG2(p)?'✓ 不玩二':'不玩二'}</button><button class="btn" data-act="g3Toggle" data-id="${p.id}" style="${p.noG3?on:''}">${p.noG3?'✓ 不玩三':'不玩三'}</button><button class="btn" data-act="mcToggle" data-id="${p.id}" style="${p.mc?on:''}">${p.mc?'✓ 主持人':'主持人'}</button>${window._delArm===p.id?`<button class="btn pri" data-act="delP2" data-id="${p.id}">確定移除</button>`:`<button class="btn" data-act="delP" data-id="${p.id}">移除</button>`}</div></div>`; }).join('') : '<div class="muted" style="padding:10px 0">這一類目前沒有人。</div>'}</div>
+    <div class="muted" style="font-size:13px;margin-top:8px">離席＝之後都不分組｜不玩二＝拼圖、聊近況、時光排序不分組｜不玩三＝合照不分組｜黃色＝已設定，再按一次取消。要在該遊戲開始分組前按才會生效。</div></div>`;
 }
 function hostPhoto(c){
   const r = c.photoRound, running = c.roundState==='running';
@@ -2241,6 +2242,7 @@ const A = {
   leave2(){ window._leaveArm = false; store.patch('players', ME, {gone:true}); },
   leaveBack(){ store.patch('players', ME, {gone:false}); },
   mcToggle(b){ const id = b.dataset.id; store.patch('players', id, {mc: !isMC(id)}); },
+  ckF(b){ window._ckF = b.dataset.f; render(); },
   g3Toggle(b){ const id = b.dataset.id; store.patch('players', id, {noG3: !(S().players[id]||{}).noG3}); },
   g2Toggle(b){ const id = b.dataset.id; store.patch('players', id, {noG2: !noG2(S().players[id])}); },
   segOpen(b){ window._seg = +b.dataset.i; render(); },
