@@ -1108,7 +1108,8 @@ function renderCards(){
        : `<div class="pc-bar"><span>還沒有名冊。請先到「事前準備 → 名冊」匯入，才能產生每個人的 QR Code。</span></div>`);
   if(window.QRCode) box.querySelectorAll('.pc .q').forEach(q=>new QRCode(q, {text:q.dataset.u, width:300, height:300, colorDark:'#1d1647', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M}));
 }
-const here = () => players().filter(p=>!p.gone); /* 還在場的人：先行離席的不再排進之後的分組 */
+const here = () => players().filter(p=>!p.gone);
+const hereG3 = () => here().filter(p=>!p.noG3); /* 遊戲三（合照）要分組的人：主持人可以在報到名單把個別的人設成「不玩遊戲三」 */ /* 還在場的人：先行離席的不再排進之後的分組 */
 const teamMap = () => Object.fromEntries(players().filter(p=>p.team).map(p=>[p.id, String(p.team)]));
 function sameTeamPairs(r){ const T = teamMap(); let n = 0; (allGroups()[r]||[]).forEach(g=>{ const m=g.m; for(let i=0;i<m.length;i++) for(let j=i+1;j<m.length;j++) if(T[m[i]] && T[m[i]]===T[m[j]]) n++; }); return n; }
 // 從 Excel / Google 試算表複製貼上：第一列是欄位名稱（姓名、性別、組別、身分），順序不拘；沒有標題列就照這個順序
@@ -1154,7 +1155,7 @@ function makeGroups(ids, count, pc, vipSet, teamOf={}){
 const gnorm = g => /^\s*(女|f)/i.test(g||'') ? '女' : /^\s*(男|m)/i.test(g||'') ? '男' : '';
 const genderMode = r => (ctrl().gmodes||[])[r] || ROUNDS[r].gender || 'mix';
 function roundPools(r){ // 這回合要各自分組的人群：混合時一群，男女分開時兩群
-  const R = ROUNDS[r], ps = here(), cnt = n => R.teams ? Math.max(1, Math.min(R.teams, n)) : Math.max(1, Math.round(n / R.size));
+  const R = ROUNDS[r], ps = hereG3(), cnt = n => R.teams ? Math.max(1, Math.min(R.teams, n)) : Math.max(1, Math.round(n / R.size));
   if(genderMode(r)==='split'){
     const M = ps.filter(p=>gnorm(p.gender)==='男'), F = ps.filter(p=>gnorm(p.gender)==='女'), U = ps.filter(p=>!gnorm(p.gender));
     if(M.length>=2 && F.length>=2){
@@ -1165,7 +1166,7 @@ function roundPools(r){ // 這回合要各自分組的人群：混合時一群�
   return [{label:'', ids:ps.map(p=>p.id), count:cnt(ps.length)}];
 }
 function buildRound(r){
-  const R = ROUNDS[r], ps = here();
+  const R = ROUNDS[r], ps = hereG3();
   const vip = new Set(ps.filter(isVip).map(p=>p.id)), pc = pairCounts(allGroups(), r), teamOf = teamMap();
   pzGroups().forEach(g=>{ const m = pzAll(g); for(let i=0;i<m.length;i++) for(let j=i+1;j<m.length;j++){ const k = pk(m[i],m[j]); pc[k] = (pc[k]||0) + 1; } }); // 拼圖已經同組過的人，合照盡量拆開
   const cost = G => G.reduce((s,g)=>{ for(let i=0;i<g.length;i++) for(let j=i+1;j<g.length;j++) s += (pc[pk(g[i],g[j])]||0) + (teamOf[g[i]] && teamOf[g[i]]===teamOf[g[j]] ? 1 : 0); return s; }, 0);
@@ -1374,6 +1375,7 @@ function playerGame(c, rk, mine){
 }
 function playerPhoto(c){
   const r = c.photoRound, R = ROUNDS[r];
+  if((S().players[ME]||{}).noG3 && !(allGroups()[r]||[]).some(g=>g.m.includes(ME))) return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">遊戲三 · 拾笑容</div><h2 class="h-l">這個遊戲你不用下場</h2><p class="muted" style="margin:0">主持人已經幫你設定不參加合照回合，分組不會排到你。坐著看大家表演就好；想加入的話跟主持人說一聲。</p></div>`;
   if(c.intro>=0 && ROUNDS[c.intro]){ const N = ROUNDS[c.intro]; return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">第 ${c.intro+1}/${ROUNDS.length} 回合即將開始</div><h2 class="h-xl">${esc(N.title)}</h2>
     <ul class="members">${N.how.map(h=>`<li style="font-size:17px">${esc(h)}</li>`).join('')}</ul><div class="muted">主持人按下開始後，這裡會出現你的組別和題目。</div></div>`; }
   if(r<0 || c.roundState==='idle') return `<div class="card"><div class="eyebrow">遊戲三 · 拾笑容｜指定姿勢合照</div><h2 class="h-l">等主持人開始第一回合</h2><p class="muted" style="margin:6px 0 0">每回合系統會把你分到新的一組，並和隔壁組互相派一位攝影師幫對方拍；兩組先後拍，手機會告訴你何時輪到。</p></div>`;
@@ -1749,7 +1751,7 @@ function hostCheckin(){
     <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>#</th><th>姓名</th><th>身分</th><th>性別</th><th>原組別</th>${ROUNDS.map((_,i)=>`<th>R${i+1}</th>`).join('')}<th></th></tr></thead><tbody>
     ${ps.map((p,i)=>`<tr><td class="num">${i+1}</td><td style="${p.gone?'opacity:.5':''}">${esc(p.name)}${p.mc?' <span class="role vip">主持人</span>':''}${p.gone?' <span class="role">已離席</span>':''}</td><td><span class="role ${isVip(p)?'vip':''}">${esc(roleLabel(p))}</span></td><td>${esc(p.gender||'–')}</td><td>${esc(p.team||'–')}</td>
       ${ROUNDS.map((_,r)=>{const gi=(ag[r]||[]).findIndex(g=>g.m.includes(p.id)); return `<td class="num">${gi<0?'–':gi+1}</td>`;}).join('')}
-      <td><button class="btn" data-act="goneToggle" data-id="${p.id}" style="${p.gone?'background:var(--yellow)':''}">${p.gone?'✓ 已離席・改回在場':'先行離席'}</button> ${window._delArm===p.id?`<button class="btn pri" data-act="delP2" data-id="${p.id}">確定移除</button>`:`<button class="btn" data-act="delP" data-id="${p.id}">移除</button>`} <button class="btn" data-act="mcToggle" data-id="${p.id}" style="${p.mc?'background:var(--yellow)':''}">${p.mc?'✓ 主持人下場中':'設為主持人'}</button> <button class="btn" data-act="g2Toggle" data-id="${p.id}" style="${noG2(p)?'background:var(--yellow)':''}">${noG2(p)?'✓ 不玩遊戲二':'不玩遊戲二'}</button></td></tr>`).join('')}
+      <td><button class="btn" data-act="goneToggle" data-id="${p.id}" style="${p.gone?'background:var(--yellow)':''}">${p.gone?'✓ 已離席・改回在場':'先行離席'}</button> ${window._delArm===p.id?`<button class="btn pri" data-act="delP2" data-id="${p.id}">確定移除</button>`:`<button class="btn" data-act="delP" data-id="${p.id}">移除</button>`} <button class="btn" data-act="mcToggle" data-id="${p.id}" style="${p.mc?'background:var(--yellow)':''}">${p.mc?'✓ 主持人下場中':'設為主持人'}</button> <button class="btn" data-act="g2Toggle" data-id="${p.id}" style="${noG2(p)?'background:var(--yellow)':''}">${noG2(p)?'✓ 不玩遊戲二':'不玩遊戲二'}</button> <button class="btn" data-act="g3Toggle" data-id="${p.id}" style="${p.noG3?'background:var(--yellow)':''}">${p.noG3?'✓ 不玩遊戲三':'不玩遊戲三'}</button></td></tr>`).join('')}
     </tbody></table></div></div>`;
 }
 function hostPhoto(c){
@@ -2128,7 +2130,7 @@ let dutyBusy = false;
 function hostDuties(){
   const c = ctrl(); if(dutyBusy || c.phase!=='photo' || !['running','chat'].includes(c.roundState)) return;
   const r = c.photoRound, all = allGroups(), gs = all[r]; if(!gs) return;
-  const inG = new Set(gs.flatMap(g=>g.m)), late = here().filter(p=>!inG.has(p.id));
+  const inG = new Set(gs.flatMap(g=>g.m)), late = hereG3().filter(p=>!inG.has(p.id));
   if(!late.length) return;
   dutyBusy = true;
   const copy = JSON.parse(JSON.stringify(all));
@@ -2239,6 +2241,7 @@ const A = {
   leave2(){ window._leaveArm = false; store.patch('players', ME, {gone:true}); },
   leaveBack(){ store.patch('players', ME, {gone:false}); },
   mcToggle(b){ const id = b.dataset.id; store.patch('players', id, {mc: !isMC(id)}); },
+  g3Toggle(b){ const id = b.dataset.id; store.patch('players', id, {noG3: !(S().players[id]||{}).noG3}); },
   g2Toggle(b){ const id = b.dataset.id; store.patch('players', id, {noG2: !noG2(S().players[id])}); },
   segOpen(b){ window._seg = +b.dataset.i; render(); },
   async segJump(b){ const k = +b.dataset.i, P = pages(), so = window._segOf || [], at = curPage(P); if(so[at]===k) return; // 點目前這一段不動；點別段＝投影幕直接跳到那一段的第一頁
