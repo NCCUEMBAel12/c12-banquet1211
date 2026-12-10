@@ -1534,6 +1534,7 @@ function renderHost(){
   const gate = !PREVIEW && !hostOK;
   $('#hGate').hidden = !gate; $('#hMain').hidden = gate;
   if(gate) return;
+  rdAuto(S().meta.control||{});
   $('#hToPlayer').hidden = VIEW==='all' || !(ME && S().players[ME]);
   document.querySelectorAll('[data-htab]').forEach(d=> d.hidden = d.dataset.htab!==hTab);
   { const R = roster(), ps = players(), inR = R.filter(x=>ps.some(p=>p.name===x.name)).length; // 當下已報到人數，每個分頁都看得到；點一下跳到報到名單
@@ -1572,6 +1573,18 @@ const RUNDOWN = [
   {t:'21:15', e:'21:30', name:'賦歸', note:'', ph:[], host:'21:15 活動結束，場地使用到 21:30'}
 ];
 const rdMin = x => { const m = s => { const [h,mm] = s.split(':').map(Number); return h*60+mm; }; return m(x.e) - m(x.t); };
+// 時間順延／提前：從第 c.rdi 段起，每段時間一起移動 c.rdo 分鐘；「歡唱」是緩衝，結束時間不動，賦歸也不動
+const rdM = s => { const [h,mm] = s.split(':').map(Number); return h*60+mm; }, rdS = m => Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+const RD_BUF = RUNDOWN.length-2, RD_DAY = '2026-12-11';
+function rdT(i, c){ const x = RUNDOWN[i], o = (c && c.rdo)|0, k = (c && c.rdi!=null) ? c.rdi : 99; let t = rdM(x.t), e = rdM(x.e);
+  if(o && i>=k && i<=RD_BUF){ t += o; if(i<RD_BUF) e += o; else e = Math.max(e, t); }
+  return {t:rdS(t), e:rdS(e), min:e-t, moved: !!o && i>=k && i<=RD_BUF}; }
+const rdShiftTxt = c => { const o = (c && c.rdo)|0; return !o ? '' : o>0 ? `比原訂晚 ${o} 分鐘` : `比原訂早 ${-o} 分鐘`; };
+function rdAuto(c){ // 主持人翻到新的段落時，照現在的時間自動順延或提前（只在活動當天、差距 90 分鐘內才動）
+  if(PREVIEW || !hostOK || c.rda===false) return; const ri = rdNow(c); if(ri<1 || ri>RD_BUF || ri===c.rdi) return;
+  const d = new Date(), day = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); if(day!==RD_DAY) return;
+  const o = d.getHours()*60+d.getMinutes() - rdM(RUNDOWN[ri].t); if(Math.abs(o)>90) return;
+  store.patch('meta','control',{rdi:ri, rdo:o}); }
 const rdNow = c => { const k = c.phase==='card' ? 'card:'+(c.card||0) : c.phase==='bless' && cerOf(c)===2 ? 'bless2' : c.phase; /* bless2＝祝福回顧（排在大合照後面） */ return RUNDOWN.findIndex(x=>x.ph.includes(k)); };
 // 開場與儀式的字卡：每一段致詞投影幕顯示一張，順序就是翻頁順序
 const CARDS = ['來賓介紹','于總導師致詞','淑珠班媽致詞','桂妃班代致詞','第1屆班聯會 LISA會長致詞','第2屆班聯會 家齊會長致詞','全體大合照','請開動','交接儀式','拾貳之星 頒獎','用餐時間','自由交流','創十二 班聯會交接晚宴','第二屆班聯會 團隊介紹','第二屆班聯會 伴手禮','第1屆班聯會 感謝LISA會長']; // 8、9＝段落標題頁；10、11＝用餐／交流時的照片輪播 // 有空格的會拆成兩行：前半小字、後半大字。順序由 pages() 決定，這裡的編號不要改
@@ -1638,8 +1651,8 @@ function screenCard(c){
   return `<div class="cer"><div class="cer-1" style="font-size:3.4cqw">${CARD_TAG[c.card] || '創十二 班聯會交接晚宴'}</div>${pre ? `<div class="cer-3" style="font-size:5.6cqw">${esc(pre)}</div>` : ''}<div class="cer-3" style="font-size:${Math.min(12, 84/[...t].length).toFixed(1)}cqw">${esc(t)}</div></div>`; }
 function screenRundown(c){
   const now = rdNow(c);
-  return `<div class="s-head"><h1 class="s-title">今晚<span class="s-gold">流程</span></h1><span class="s-sub">創12 班聯會交接晚宴・${EVENT_DATE} ${RUNDOWN[0].t}–${RUNDOWN[RUNDOWN.length-1].e}</span></div>
-    <div class="rd ${RUNDOWN.length>10?'tight':''}">${RUNDOWN.map((x,i)=>`<div class="rdrow ${i===now?'now':now>=0&&i<now?'past':''}"><span class="tm">${x.t}–${x.e}</span><span class="nm">${i===now?'<em>現在</em>':''}${esc(x.name)}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="du">${rdMin(x)} 分鐘</span></div>`).join('')}</div>`;
+  return `<div class="s-head"><h1 class="s-title">今晚<span class="s-gold">流程</span></h1><span class="s-sub">創12 班聯會交接晚宴・${EVENT_DATE} ${RUNDOWN[0].t}–${RUNDOWN[RUNDOWN.length-1].e}${rdShiftTxt(c) ? '・目前'+rdShiftTxt(c) : ''}</span></div>
+    <div class="rd ${RUNDOWN.length>10?'tight':''}">${RUNDOWN.map((x,i)=>`<div class="rdrow ${i===now?'now':now>=0&&i<now?'past':''}"><span class="tm">${rdT(i,c).t}–${rdT(i,c).e}</span><span class="nm">${i===now?'<em>現在</em>':''}${esc(x.name)}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="du">${rdT(i,c).min} 分鐘</span></div>`).join('')}</div>`;
 }
 function leaveCard(me){ /* 流程分頁最下面：要先走的人自己按，之後的分組就不會排到他 */
   if(me.gone) return `<div class="card" style="margin-top:14px;display:flex;flex-direction:column;gap:10px"><b>你已登記先行離席</b><button class="btn" data-act="leaveBack">我還在現場・取消離席</button></div>`;
@@ -1648,7 +1661,7 @@ function leaveCard(me){ /* 流程分頁最下面：要先走的人自己按，�
 function playerRundown(c){
   const now = rdNow(c);
   return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">今晚流程</div>
-    <ul class="members" style="padding:2px 12px">${RUNDOWN.map((x,i)=>`<li style="font-size:16px;padding:7px 0;${i===now?'color:var(--pink)':''}"><span class="num" style="flex:none;width:52px">${x.t}</span><span style="min-width:0">${esc(x.name)}</span></li>`).join('')}</ul></div>`;
+    <ul class="members" style="padding:2px 12px">${RUNDOWN.map((x,i)=>`<li style="font-size:16px;padding:7px 0;${i===now?'color:var(--pink)':''}"><span class="num" style="flex:none;width:52px">${rdT(i,c).t}</span><span style="min-width:0">${esc(x.name)}</span></li>`).join('')}</ul></div>`;
 }
 const PHASES = [['lobby','報到暖場','拾心意・祝福彈幕'],['rundown','開場','活動流程'],['quiz','遊戲一','拾記憶・快問快答'],['bless','交接儀式','信物交接・祝福回顧'],['puzzle','遊戲二・第 1 回','拾夥伴・拼圖找隊友'],['timeline','遊戲二・第 2 回','拾時光・時光排序'],['photo','遊戲三','拾笑容・指定姿勢合照'],['end','頒獎','拾貳之星・總排行＋照片牆']];
 /* ───── 主持人「現場」分頁：只留三件事——現在在哪、下一步是什麼、整晚走到哪 ───── */
@@ -1679,7 +1692,7 @@ function jumpBar(P, i){ // 跳頁列：上排是整晚的段落，點一段展�
   const cur = segOf[i], open = cur; // 下排永遠是「目前這一段」的每一頁
   window._segOf = segOf;
   const lab = pg => pg.k==='q' ? `Q${pg.i+1}` : pg.k==='qr' ? `答${pg.i+1}` : pg.t;
-  return `<div class="jump"><div class="jseg">${RUNDOWN.map((x,k)=> segOf.includes(k) ? `<button class="${k===cur?'now':''} ${k===open?'open':''}" data-act="segJump" data-i="${k}"><span class="num">${x.t}</span>${x.ph.includes('quiz')?'一、':x.ph.includes('puzzle')?'二、':x.ph.includes('photo')?'三、':''}${esc(x.name.split(/[・：＋]/)[0])}</button>` : '').join('')}</div>
+  return `<div class="jump"><div class="jseg">${RUNDOWN.map((x,k)=> segOf.includes(k) ? `<button class="${k===cur?'now':''} ${k===open?'open':''}" data-act="segJump" data-i="${k}"><span class="num">${rdT(k,S().meta.control).t}</span>${x.ph.includes('quiz')?'一、':x.ph.includes('puzzle')?'二、':x.ph.includes('photo')?'三、':''}${esc(x.name.split(/[・：＋]/)[0])}</button>` : '').join('')}</div>
     <div class="jpages"><span class="jlab">這一段</span>${P.map((pg,k)=> segOf[k]===open ? `<button class="${k===i?'now':''}" data-act="pgJump" data-i="${k}">${esc(lab(pg))}</button>` : '').join('')}</div></div>`;
 }
 function hostLive(c){
@@ -1790,8 +1803,11 @@ function screenGuests(){ // 來賓介紹頁：6 位以內用貼圖一排站開�
   const head = `<div class="s-head"><h1 class="s-title">來賓<span class="s-gold">介紹</span></h1><span class="s-sub">創十二 班聯會交接晚宴・歡迎蒞臨</span></div>`;
   if(n<=6) return head + `<div class="gsts" style="--w:${Math.min(17, 92/n).toFixed(2)}cqw">${g.map(x=>{ const q = guestParts(x); return `<div class="gst">${IM[q.nm] ? `<img src="${IM[q.nm]}" alt="">` : `<i>${esc(q.nm.slice(0,1))}</i>`}<span class="rl${q.t?'':' no'}">${esc(q.t||'來賓')}</span><b>${esc(q.nm)}${q.h?`<small>${esc(q.h)}</small>`:''}</b></div>`; }).join('')}</div>`;
   return head + `<div class="guests" style="grid-template-columns:repeat(${cols},minmax(0,1fr));font-size:min(${(60/rows*.34).toFixed(2)}cqh, ${(86/cols/7.5).toFixed(2)}cqw)">${g.map(x=>{ const q = guestParts(x); return `<div>${q.t?`<small>${esc(q.t)}</small>`:''}<b>${esc(q.nm)}${q.h?' '+esc(q.h):''}</b></div>`; }).join('')}</div>`; }
-function prepRundown(c){ return `<div class="card"><b>活動流程與各段時間</b><div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>時間</th><th>長度</th><th>內容</th><th>主持人提示</th></tr></thead><tbody>
-  ${RUNDOWN.map((x,i)=>`<tr style="${i===rdNow(c)?'background:var(--yellow-soft)':''}"><td class="num" style="white-space:nowrap">${x.t}–${x.e}</td><td class="num" style="white-space:nowrap">${rdMin(x)} 分</td><td><b>${esc(x.name)}</b></td><td class="muted">${esc(x.host)}</td></tr>`).join('')}
+function prepRundown(c){ return `<div class="card" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"><b>時間順延／提前 <span class="muted" style="font-weight:400">${rdShiftTxt(c) ? '目前'+rdShiftTxt(c) : '目前照原訂時間'}</span></b>
+  <span class="muted" style="font-size:14px">${c.rda===false ? '自動調整已關閉，時間只會照你下面按的移動。' : '活動當天翻到新的段落時，會照當下時間自動把後面每一段往前或往後移。'}「歡唱」是緩衝，結束時間固定 21:15。</span>
+  <div class="hrow"><button class="btn" data-act="rdShift" data-d="-5">提前 5 分</button><button class="btn" data-act="rdShift" data-d="-1">提前 1 分</button><button class="btn" data-act="rdShift" data-d="1">延後 1 分</button><button class="btn" data-act="rdShift" data-d="5">延後 5 分</button><button class="btn" data-act="rdShift" data-d="0">回到原訂</button><button class="btn" data-act="rdAutoT">${c.rda===false ? '開啟自動調整' : '關閉自動調整'}</button></div></div>
+  <div class="card"><b>活動流程與各段時間</b><div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>時間</th><th>長度</th><th>內容</th><th>主持人提示</th></tr></thead><tbody>
+  ${RUNDOWN.map((x,i)=>`<tr style="${i===rdNow(c)?'background:var(--yellow-soft)':''}"><td class="num" style="white-space:nowrap">${rdT(i,c).t}–${rdT(i,c).e}</td><td class="num" style="white-space:nowrap">${rdT(i,c).min} 分</td><td><b>${esc(x.name)}</b></td><td class="muted">${esc(x.host)}</td></tr>`).join('')}
   </tbody></table></div></div>`; }
 function prepWipe(){ return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>清空重來</b><span class="muted" style="font-size:14px">刪除所有報到、照片、作答與祝福，進度回到第 1 頁。正式開場前用來清掉測試資料；名冊、題庫和交接字樣會保留。</span>
   <div class="hrow">${window._wipeArm ? `<button class="btn pri" data-act="wipe2">確定全部清空</button><button class="btn" data-act="wipe0">取消</button>` : `<button class="btn warn" data-act="wipe1">清空所有資料…</button>`}</div></div>`; }
@@ -2215,6 +2231,8 @@ const A = {
     LS.set('c12pid', ME); $('#ciErr').textContent=''; render(); party();
   },
   pickName(b){ $('#ciName').value = b.dataset.n; A.checkin(); },
+  rdShift(b){ const c = S().meta.control||{}, d = +b.dataset.d; if(!d){ store.patch('meta','control',{rdo:0, rdi:99}); return; } const ri = Math.max(0, rdNow(c)); store.patch('meta','control',{rdi: Math.min(c.rdi!=null && c.rdo ? c.rdi : ri, ri), rdo: ((c.rdo)|0) + d}); },
+  rdAutoT(){ const c = S().meta.control||{}; store.patch('meta','control',{rda: c.rda===false}); },
   walkin(){ if(!window._browse){ window._browse = true; $('#ciName').value=''; } else window._walkin = true; $('#ciErr').textContent=''; render(); },
   ptab(b){ pTab = b.dataset.t; render(); window.scrollTo(0,0); },
   wallr(b){ wallRound = b.dataset.v; render(); },
