@@ -696,6 +696,7 @@ body.tri .piece{--pw:min(100%,calc(44vh * 3 / 5));border:var(--bd);border-radius
             <div class="muted" style="font-size:14px">從 Excel 或 Google 試算表選取整張表複製、貼在下面。第一列要是欄位名稱：<b>姓名、性別、組別、身分</b>（順序不拘）。匯入後，大家報到只要輸入名字點選；分組會盡量把同「組別」的人拆開。</div>
             <textarea id="hRosterTxt" rows="6" placeholder="姓名	性別	組別	身分&#10;王小明	男	第1組	學長姐" style="border:2px solid var(--ink);border-radius:12px;padding:10px;width:100%;font-size:15px"></textarea>
             <div class="hrow"><button class="btn pri" data-act="rosterSave">匯入名冊</button><button class="btn" data-act="rosterClear">清除名冊</button><button class="btn" data-act="view" data-v="cards">專屬 QR Code 桌卡</button><span id="hRosterMsg" class="okline" style="font-size:15px"></span></div>
+            <div id="hRosterList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:46vh;overflow:auto"></div>
         </div>
         <div data-hsub="pp:bank" class="card"><b>快答題庫</b><div class="muted" style="font-size:14px">已放入 9 題創12 回顧題（7 題四選一、2 題 OX），可以在這裡修改或增減。每題只有 10 秒作答，題目和選項要短。</div><div id="hBank" style="display:flex;flex-direction:column;gap:10px;margin-top:12px"></div></div>
         <div data-hsub="pp:tl" class="card" style="display:flex;flex-direction:column;gap:10px"><b>排序用的照片（選用）</b>
@@ -1529,7 +1530,7 @@ function renderHost(){
     const gone = ps.filter(p=>p.gone).length, cell = (n,k,big) => `<span style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 ${big?14:10}px"><span style="font-size:${big?30:20}px;line-height:1">${n}</span><span style="font-size:12px">${k}</span></span>`, bar = '<span style="width:2px;align-self:stretch;background:var(--ink);opacity:.25"></span>';
     setHTML($('#hCount'), cell(ps.length-gone,'現在在場',1) + bar + cell(ps.length,'已報到') + (R.length ? bar + cell(R.length-inR,'未到') : '') + bar + cell(gone,'已離席')); }
   document.querySelectorAll('.htabs [data-t]').forEach(b=>b.setAttribute('aria-selected', b.dataset.t===hTab));
-  { const R = roster(), ps = players(); $('#hRosterN').textContent = R.length ? `（已匯入 ${R.length} 人，其中 ${R.filter(x=>ps.some(p=>p.name===x.name)).length} 人已報到）` : '（尚未匯入）'; }
+  { const R = roster(), ps = players(); $('#hRosterN').textContent = R.length ? `（已匯入 ${R.length} 人，其中 ${R.filter(x=>ps.some(p=>p.name===x.name)).length} 人已報到）` : '（尚未匯入）'; $('#hRosterList').innerHTML = R.map(x=>{ const on = ps.some(p=>p.name===x.name); return `<div style="border:1.5px solid var(--ink);border-radius:10px;padding:5px 8px;font-size:14px;line-height:1.3;background:${on?'#e9f9ee':'#fff'}"><b>${esc(x.name)}</b> ${on?'✓':''}<br><span class="muted" style="font-size:12px">${esc([x.role,x.team,x.gender].filter(Boolean).join('・'))}</span></div>`; }).join(''); }
   if(hTab==='checkin'){ $('#hQrScr').textContent = ctrl().qr ? '收起投影幕的報到畫面' : '在投影幕顯示報到畫面'; const q = $('#hQr'); $('#hJoinUrl').textContent = joinURL(); if(!q._done && window.QRCode){ q._done = true; new QRCode(q, {text:joinURL(), width:160, height:160, colorDark:'#1d1647', colorLight:'#ffffff'}); } else if(!window.QRCode && !q._done){ q.textContent = 'QR 載入中'; } }
   setHTML($('#hAddRole'), ROLES.map(r=>`<option>${r}</option>`).join(''));
   const c = ctrl();
