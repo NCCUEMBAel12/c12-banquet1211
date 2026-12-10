@@ -426,6 +426,7 @@ body.tri .pnav{position:sticky;bottom:-12px;margin:12px -12px -12px}
 .now-title{font-family:var(--f-display);font-weight:900;font-size:30px;line-height:1.2;text-wrap:balance}
 .now-st{font-size:17px;font-weight:700}
 .now-st [data-deadline]{background:var(--ink);color:#fff;border-radius:999px;padding:0 10px}
+.now-st .since{background:var(--ink);color:#fff;border-radius:999px;padding:0 10px;white-space:nowrap}.now-st .since[data-lv="1"]{background:#ff7a2f}.now-st .since[data-lv="2"]{background:#e0245e;animation:sincePulse 1s ease-in-out infinite}@keyframes sincePulse{50%{opacity:.55}}
 .now-ov{font-size:14px;font-weight:900;background:var(--pink);color:#fff;border-radius:10px;padding:4px 10px;align-self:flex-start}
 .nextbtn{min-height:84px;font-size:24px;line-height:1.25;padding:10px 16px;text-align:center}
 .tpwrap{display:flex;flex-direction:column;gap:8px}
@@ -1642,7 +1643,13 @@ const PHASES = [['lobby','報到暖場','拾心意・祝福彈幕'],['rundown','
 /* ───── 主持人「現場」分頁：只留三件事——現在在哪、下一步是什麼、整晚走到哪 ───── */
 const pageKey = pg => pg.k==='lobby' ? 'lobby' : pg.k==='rd' ? 'rundown' : pg.k==='card' ? 'card:'+pg.i : /^(quiz0|q|qr|qrank)$/.test(pg.k) ? 'quiz' : pg.k==='cer2' ? 'bless2' : /^cer/.test(pg.k) ? 'bless' : /^pz/.test(pg.k) ? 'puzzle' : /^tl/.test(pg.k) ? 'timeline' : pg.k==='end' ? 'end' : pg.k==='gift' ? 'gift' : 'photo';
 const NEXT_HINT = {q:'按下後開始 '+QUIZ_SEC+' 秒倒數，時間到 2 秒後自動公布答案', qr:'公布答案並計分', pz1:'會立刻分組、把拼圖發到每支手機，開始倒數', pz2:'結束拼圖、顯示成績', tl1:'照片發到手機，開始倒數', tl2:'公布正確順序並計分', run:'會立刻分組，題目發到每支手機', done:'結束這一回合，顯示前三名', cer1:'換成交接背景字樣，這一頁沒有彈幕'};
+/* 合照回合已進行多久：只記在這台裝置上（不寫資料庫），讓主持人知道什麼時候該喊加快。離開「進行中」就歸零 */
+function runSince(c){ const on = c.phase==='photo' && c.roundState==='running' && c.intro<0, k = 'c12run'; let v = null; try{ v = JSON.parse(localStorage.getItem(k)||'null'); }catch(e){}
+  if(!on){ if(v) try{ localStorage.removeItem(k); }catch(e){} return 0; }
+  if(!v || v.r!==c.photoRound){ v = {r:c.photoRound, t:Date.now()}; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  return v.t; }
 function liveStatus(c){
+  const since = runSince(c);
   const n = players().length, bl = visibleBless().length;
   if(c.phase==='lobby') return `已報到 <b>${n}</b> 人・祝福 <b>${bl}</b> 則`;
   if(c.phase==='quiz'){ const q = c.quiz; if(q.i<0 || q.state==='idle') return '說明玩法中'; if(q.state==='rank') return '快答排行榜'; return q.state==='q' ? `作答中・已作答 <b>${Object.values(S().answers).filter(a=>a.q===q.i).length}</b>/${n}・剩 ${clock(q.startAt+QUIZ_SEC*1000)} 秒`.replace('data-mmss="1"','') : '答案已公布'; }
@@ -1650,7 +1657,7 @@ function liveStatus(c){
   if(c.phase==='timeline'){ const gs = pzGroups(), d = gs.filter((g,i)=>S().tdone[i]).length; return c.tl==='idle' ? '說明玩法中' : c.tl==='running' ? `已送出 <b>${d}</b>/${gs.length} 組・剩 ${clock(tlDead(c))}` : '答案已公布'; }
   if(c.phase==='photo'){ const r = c.photoRound; if(c.intro>=0) return '投影幕正在說明這一回合的玩法'; if(r<0 || c.roundState==='idle') return '說明玩法中';
     if(c.roundState==='chat') return `第 ${r+1} 回合・聊近況中・剩 ${clock(chatDead(c))}`;
-    return c.roundState==='running' ? `第 ${r+1} 回合進行中・完成上傳 <b>${photoRanks(r).length}</b>/${(allGroups()[r]||[]).length} 組` : `第 ${r+1} 回合結束・完成 ${photoRanks(r).length}/${(allGroups()[r]||[]).length} 組`; }
+    return c.roundState==='running' ? `第 ${r+1} 回合進行中・完成上傳 <b>${photoRanks(r).length}</b>/${(allGroups()[r]||[]).length} 組・已進行 <b class="num since" data-since="${since}"></b>` : `第 ${r+1} 回合結束・完成 ${photoRanks(r).length}/${(allGroups()[r]||[]).length} 組`; }
   if(c.phase==='bless') return cerOf(c)===1 ? '交接背景字樣（按鈕已隱藏，方便拍照）' : `播放祝福中・共 <b>${bl}</b> 則`;
   if(c.phase==='gift'){ const L = luckyList(), n = luckySeq(c).length; return n>=L.length ? `全部開完了・共 ${n} 袋` : `已開 <b>${n}</b>/${L.length} 袋・輪到第 ${L[n].rank} 名 <b>${esc(L[n].name)}</b> 選號`; }
   if(c.phase==='end'){ const top = ranking()[0]; return top ? `第一名：${esc(top.name)}（${top.total} 分）` : ''; }
@@ -1729,10 +1736,10 @@ const CUE = {
   'card:10': ["（等大家回座）用餐時間，大螢幕會輪播這一年的照片，大家邊吃邊看。", "**八點十分左右玩最後一個遊戲。**頒完獎之後還有 **KTV**，想唱的可以先想好歌。", "要先離開的學長姐，離開前請在手機下方「流程」頁按**「先行離席」**。謝謝你今晚的參與，路上小心。"],
   'overview': ["大家吃得差不多了嗎？我們來玩最後一個遊戲「拾笑容」，共兩回合：先小組，再全場三大隊。", "每回合都一樣：**看手機找到同組的人，一起做出手機上指定的姿勢**。有示意圖，大致像就可以。", "**別組會派一位攝影師來拍，拍完由攝影師上傳。**越快上傳分數越高，照片會出現在大螢幕。", "**互拍的兩組一先一後**：手機寫「先拍」的先擺姿勢；寫「後拍」的等前一組上傳後再拍。", "提醒：**動作量力而為，安全第一。當攝影師的人看手機指示出發，拍完再回自己那組。**"],
   'intro:0': ["第一回合，**5 個人一組**，先暖身。"],
-  'run:0': ["請看手機，找隊友，開始！", "（照片上傳時可以即時講評：「第三組上傳了！」）", "（想在投影幕放大某一組的照片：到「遊戲 › 三・合照」點那張照片，再點一次收起。）", "（大部分組上傳後，再翻到成績。）"],
+  'run:0': ["請看手機，找隊友，開始！", "（照片上傳時可以即時講評：「第三組上傳了！」）","（上方會顯示這一回合已進行多久：滿 3 分鐘變橘色，喊「還沒上傳的加快囉！」；滿 4 分鐘變紅色，就翻到成績。）", "（想在投影幕放大某一組的照片：到「遊戲 › 三・合照」點那張照片，再點一次收起。）", "（大部分組上傳後，再翻到成績。）"],
   'done:0': ["第一回合成績出爐，恭喜最快的三組！", "接下來是最後一回合，全場總動員。"],
   'intro:1': ["最後一回合，全場分成**三大隊**，每隊十幾個人。這一回合分數最高。"],
-  'run:1': ["**請三隊到指定的位置集合**，看手機上的題目，開始！", "（「大愛心」那一隊有 LISA 會長、家齊會長、于老師和淑珠班媽，四位站在愛心中間。）", "（「大愛心」和「排出 12」要從上往下拍，攝影師站椅子時請旁邊的人扶好。）", "（「十二生肖」那一隊可以帶一句：）十二個人各演一種生肖，**龍只有一個名額**；多出來的隊友演「**貓**」，站旁邊，表情要很不甘心。"],
+  'run:1': ["**請三隊到指定的位置集合**，看手機上的題目，開始！","（上方會顯示已進行多久：滿 3 分鐘喊加快，滿 4 分鐘翻到成績。）", "（「大愛心」那一隊有 LISA 會長、家齊會長、于老師和淑珠班媽，四位站在愛心中間。）", "（「大愛心」和「排出 12」要從上往下拍，攝影師站椅子時請旁邊的人扶好。）", "（「十二生肖」那一隊可以帶一句：）十二個人各演一種生肖，**龍只有一個名額**；多出來的隊友演「**貓**」，站旁邊，表情要很不甘心。"],
   'done:1': ["兩回合全部完成，謝謝大家！所有照片在手機「照片牆」都看得到，可以儲存。", "**請大家回座，接下來公布成績。**"],
   'card:9': ["大家都回座了嗎？三個遊戲的分數，系統都算好了。今晚的「拾貳之星」**取前 12 名**。", "第一名是誰？我們一起倒數，三、二、一！"],
   'gift': ["接下來是「拾福袋」。請**第 4 名到第 12 名，九位一起上台**，照投影幕右邊的名單排成一排。", "台上有 **9 個福袋，編號 1 到 9**，裡面都是「一打」的好東西，**打開才知道是什麼**。", "規則：**名次在前的先選**。從第 4 名開始，一位一位喊號碼，喊完就翻開。福袋最後一起拿。", "（念投影幕上輪到的名字，請他喊號碼；在上方按那個號碼，投影幕就會翻開。每人約 30 秒。）", "（開出來時帶全場一起喊出禮物。）", "（得獎人已離席：請同組的人代選代領。）", "九個福袋都有主人了！請工作人員照號碼把福袋交給台上九位，**我們一起拍一張**。（拍完請九位回座）", "恭喜今晚的十二位拾貳之星。也謝謝贊助獎品的**花花、奕君學姊**，和準備伴手禮的**家齊會長**。"],
@@ -2821,6 +2828,8 @@ setInterval(()=>{
       if(g && g.cap===ME && !S().tdone[gi] && tlOrder.length===tlPhotos().length){ window._tlAuto = c.tlAt; store.set('tdone', String(gi), {g:gi, order:[...tlOrder], at:Date.now(), by:ME, auto:true}); } }
   }
   document.querySelectorAll('.slides').forEach(sl=>{ const f = sl.children, i = f.length ? Math.floor(now/6000) % f.length : 0; for(let k=0;k<f.length;k++) f[k].classList.toggle('on', k===i); });
+  document.querySelectorAll('[data-since]').forEach(el=>{ const t = +el.dataset.since; if(!t) return; const sec = Math.max(0, Math.floor((now - t)/1000)), lv = sec>=240 ? 2 : sec>=180 ? 1 : 0;
+    el.textContent = Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0') + (lv===2 ? '　超過 4 分鐘，該收了' : lv===1 ? '　可以喊加快' : ''); el.dataset.lv = lv; });
   document.querySelectorAll('[data-deadline]').forEach(el=>{
     const left = Math.max(0, Math.ceil((+el.dataset.deadline - now)/1000));
     el.textContent = el.dataset.mmss ? Math.floor(left/60)+':'+String(left%60).padStart(2,'0') : left;
