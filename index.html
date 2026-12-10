@@ -428,6 +428,36 @@ body.tri .pnav{position:sticky;bottom:-12px;margin:12px -12px -12px}
 .now-st [data-deadline]{background:var(--ink);color:#fff;border-radius:999px;padding:0 10px}
 .now-ov{font-size:14px;font-weight:900;background:var(--pink);color:#fff;border-radius:10px;padding:4px 10px;align-self:flex-start}
 .nextbtn{min-height:84px;font-size:24px;line-height:1.25;padding:10px 16px;text-align:center}
+.tpwrap{display:flex;flex-direction:column;gap:8px}
+.htop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+/* 手機上的主持人介面：頂部壓扁、內容縮緊，「上一步／下一步」固定在螢幕最下面，講稿不用滑就看得到 */
+@media (max-width:640px){
+  body:not(.tri) #hMain{gap:10px}
+  body:not(.tri) .htop{flex-wrap:nowrap}
+  body:not(.tri) #hCount{zoom:.66;flex:none}
+  body:not(.tri) #hToPlayer{font-size:13px;padding:5px 10px;white-space:nowrap;min-width:0}
+  body:not(.tri) .htabs{gap:6px;padding-bottom:2px}
+  body:not(.tri) .htabs button{padding:5px 12px;font-size:15px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
+  body:not(.tri) .live{gap:10px}
+  body:not(.tri) .live-main{gap:10px}
+  body:not(.tri) .jump{padding:7px 9px;gap:5px;border-radius:14px;border-width:2px}
+  body:not(.tri) .jseg button,body:not(.tri) .jpages button{min-height:32px;padding:3px 10px;font-size:13px}
+  body:not(.tri) .nowcard{padding:9px 13px;border-radius:16px;gap:2px;box-shadow:0 3px 0 var(--ink)}
+  body:not(.tri) .now-top{font-size:12px;gap:8px}
+  body:not(.tri) .now-title{font-size:21px}
+  body:not(.tri) .now-st{font-size:14px}
+  body:not(.tri) .cue{padding:12px 14px;border-radius:18px;gap:10px;box-shadow:0 3px 0 var(--ink)}
+  body:not(.tri) .cue p{font-size:19px;line-height:1.6}
+  body:not(.tri) #hLive .tpwrap{position:fixed;left:0;right:0;bottom:0;z-index:30;gap:3px;padding:8px 12px calc(6px + env(safe-area-inset-bottom));background:var(--paper);border-top:3px solid var(--ink)}
+  body:not(.tri) #hLive .tpbtns{gap:8px}
+  body:not(.tri) #hLive .tphint{font-size:12px!important;line-height:1.3}
+  body:not(.tri) #hLive .tpbtns .btn{font-size:15px;padding:0 12px}
+  body:not(.tri) #hLive .nextbtn{min-height:54px;font-size:18px;border-radius:16px;padding:6px 12px;box-shadow:0 3px 0 var(--ink)}
+  body:not(.tri) #hLive .live{padding-bottom:104px}
+  body:not(.tri) .tp-side{gap:10px}
+  body:not(.tri) .tp-side .btn{font-size:14px;padding:5px 12px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
+  body:not(.tri) .tp-side .note{font-size:14px;padding:10px 12px}
+}
 .hflow{display:flex;flex-direction:column;gap:5px;min-width:0}
 .hf{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-size:15px}
 .hf b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -614,8 +644,10 @@ body.tri .piece{--pw:min(100%,calc(44vh * 3 / 5));border:var(--bd);border-radius
       <button class="big-btn" data-act="hostLogin">進入控制台</button>
     </div>
     <div id="hMain" hidden style="display:flex;flex-direction:column;gap:14px">
-      <button class="btn" id="hToPlayer" data-act="view" data-v="player" hidden style="align-self:flex-end;padding:6px 14px;font-size:14px">📱 切到我的玩家畫面</button>
-      <button id="hCount" data-act="hCount" style="align-self:flex-start;display:flex;align-items:center;gap:0;padding:8px 10px;border:var(--bd);border-radius:18px;background:var(--yellow);box-shadow:var(--sh);font-family:var(--f-display);font-weight:900;cursor:pointer"></button>
+      <div class="htop">
+      <button id="hCount" data-act="hCount" style="display:flex;align-items:center;gap:0;padding:8px 10px;border:var(--bd);border-radius:18px;background:var(--yellow);box-shadow:var(--sh);font-family:var(--f-display);font-weight:900;cursor:pointer"></button>
+      <button class="btn" id="hToPlayer" data-act="view" data-v="player" hidden style="padding:6px 14px;font-size:14px">📱 切到我的玩家畫面</button>
+      </div>
       <nav class="htabs" role="tablist">
         <button role="tab" data-act="htab" data-t="live" aria-selected="true">現場</button>
         <button role="tab" data-act="htab" data-t="checkin" aria-selected="false">報到</button>
@@ -1643,9 +1675,9 @@ function hostLive(c){
         ${st ? `<div class="now-st">${st}</div>` : ''}
         ${ov ? `<div class="now-ov">投影幕目前蓋著「${ov}」</div>` : ''}
       </div>
-      <div class="tpbtns"><button class="btn" data-act="turn" data-d="-1" ${pv && !ov ? '' : 'disabled'}>◀ 上一步</button>
+      <div class="tpwrap"><div class="tpbtns"><button class="btn" data-act="turn" data-d="-1" ${pv && !ov ? '' : 'disabled'}>◀ 上一步</button>
         <button class="big-btn nextbtn" data-act="turn" data-d="1" ${!ov && !nx ? 'disabled' : ''}>${ov ? `收起投影幕上的「${ov}」` : nx ? `下一步：${esc(nx.t)} ▶` : '已經是最後一頁'}</button></div>
-      ${!ov && nx && NEXT_HINT[nx.k] ? `<div class="muted" style="font-size:14px;text-align:center;margin-top:-6px">${NEXT_HINT[nx.k]}</div>` : ''}
+      ${!ov && nx && NEXT_HINT[nx.k] ? `<div class="muted tphint" style="font-size:14px;text-align:center">${NEXT_HINT[nx.k]}</div>` : ''}</div>
       ${cur.k==='gift' ? hostLucky(c) : ''}
       ${cueHTML(cur, c)}
     </div>
