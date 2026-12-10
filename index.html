@@ -1651,7 +1651,7 @@ function screenCard(c){
   return `<div class="cer"><div class="cer-1" style="font-size:3.4cqw">${CARD_TAG[c.card] || '創十二 班聯會交接晚宴'}</div>${pre ? `<div class="cer-3" style="font-size:5.6cqw">${esc(pre)}</div>` : ''}<div class="cer-3" style="font-size:${Math.min(12, 84/[...t].length).toFixed(1)}cqw">${esc(t)}</div></div>`; }
 function screenRundown(c){
   const now = rdNow(c);
-  return `<div class="s-head"><h1 class="s-title">今晚<span class="s-gold">流程</span></h1><span class="s-sub">創12 班聯會交接晚宴・${EVENT_DATE} ${RUNDOWN[0].t}–${RUNDOWN[RUNDOWN.length-1].e}${rdShiftTxt(c) ? '・目前'+rdShiftTxt(c) : ''}</span></div>
+  return `<div class="s-head"><h1 class="s-title">今晚<span class="s-gold">流程</span></h1><span class="s-sub">創12 班聯會交接晚宴・${EVENT_DATE} ${RUNDOWN[0].t}–${RUNDOWN[RUNDOWN.length-1].e}</span></div>
     <div class="rd ${RUNDOWN.length>10?'tight':''}">${RUNDOWN.map((x,i)=>`<div class="rdrow ${i===now?'now':now>=0&&i<now?'past':''}"><span class="tm">${rdT(i,c).t}–${rdT(i,c).e}</span><span class="nm">${i===now?'<em>現在</em>':''}${esc(x.name)}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="du">${rdT(i,c).min} 分鐘</span></div>`).join('')}</div>`;
 }
 function leaveCard(me){ /* 流程分頁最下面：要先走的人自己按，之後的分組就不會排到他 */
