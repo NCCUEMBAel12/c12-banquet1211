@@ -408,6 +408,7 @@ body.tri .pnav{position:sticky;bottom:-12px;margin:12px -12px -12px}
 .jpages button.now{background:var(--yellow);font-weight:900}
 @media (orientation:landscape) and (max-height:900px){.nowcard{padding:10px 16px;gap:2px}.now-title{font-size:24px}.cue{padding:12px 16px}.cue p{font-size:19px;line-height:1.6}.jump{padding:8px 10px;gap:6px}}
 .cue{background:#fff;border:var(--bd);border-radius:24px;padding:16px 18px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:12px}
+.cue2{border-top:2px dashed var(--ink);margin-top:2px;padding-top:10px;display:flex;flex-direction:column;gap:8px}.cue .cue2 .hd{color:var(--teal)}.cue .cue2 p{font-size:.92em;border-left:4px solid var(--teal);padding-left:10px}
 .cue .hd{font-size:13px;font-weight:900;color:var(--muted);letter-spacing:.1em}
 .cue p{margin:0;font-size:21px;line-height:1.7;font-weight:500}
 .cue p b{font-weight:900;background:linear-gradient(transparent 60%, var(--yellow) 60%)}
@@ -1778,6 +1779,31 @@ const CUE = {
   'card:14': ["頒獎到這裡結束。開唱之前，介紹**大家入席時拿到的伴手禮**，這是家齊會長和第二屆班聯會為每一位準備的。", "禮盒是**龍の麵**，**請家齊會長跟大家說說它的故事。**", "（家齊會長分享，約 1 分半。）", "謝謝家齊會長。十二是一輪走完的數字，**第一屆走完一輪，交給第二屆開始下一輪**。回家別忘了把伴手禮帶走。", ...(BD_SHOW ? ["（先不要喊開唱：按「🎂 慶生畫面」，驚喜慶生完再開唱。壽星事前不知道，不要先說破。）", "（慶生畫面收起後）**KTV 開唱！**"] : ["**KTV 開唱！**"])],
   'card:11': ["今晚我們撿回了心意、記憶、夥伴、時光和笑容。", "謝謝第一屆班聯會這一年的付出，也祝福第二屆帶著大家繼續往前走。", "接下來是歡唱和自由交流，**KTV 開放點歌**。今晚的合照都在手機「照片牆」。", "（21:15 賦歸）謝謝各位老師、貴賓和學長姐今晚的參與。**回家路上注意安全，喝酒不開車。**創十二，我們下次見！"]
 };
+// 副主持人可以補充的話：顯示在主持人講稿下方；沒有列到的頁面就不顯示這一區
+const CUE2 = {
+  'lobby': ["還沒寫祝福的學長姐，手機點「送祝福」，寫給卸任和新任的幹部，等一下會出現在大螢幕上。", "（走動幫忙：看到手機卡住的，請他重新整理或再掃一次。）"],
+  'card:12': ["提醒大家，**手機請停在遊戲畫面，不要關掉**。畫面沒跟上，重新整理就好。"],
+  'card:0': ["（每介紹一位就帶頭鼓掌。）"],
+  'card:7': ["手機可以先放旁邊，十分鐘後再拿起來。"],
+  'quiz0': ["每題只有 10 秒，**手機先拿在手上**。", "答錯沒關係，後面兩個遊戲分數更高。"],
+  'card:8': ["請大家先放下筷子，想拍照的手機可以準備好。"],
+  'cer3': ["（幫忙念一兩則大螢幕上的祝福。）"],
+  'cer1': ["要拍照的學長姐可以往前，請不要擋到後面的人。"],
+  'cer4': ["（幫忙念一兩則大螢幕上的祝福。）"],
+  'card:6': ["高的站後面，前排請蹲低，**老師和貴賓坐第一排**。", "（下去幫忙喬位置，確認每張臉都看得到。）"],
+  'pz0': ["手機沒有出現拼圖的請舉手，我過去幫你看。"],
+  'pz1': ["（下場幫落單的人找組。）", "還缺一片的組舉手，讓落單的人看得到！"],
+  'pzc': ["（走到比較安靜的那幾組旁邊，幫忙開話題。）"],
+  'tl0': ["提醒一下，**不能偷看手機相簿**喔。"],
+  'card:10': ["要先離開的學長姐，離開前記得在手機下方按「我要先行離席」。"],
+  'overview': ["補充一點：**攝影師是別組派來的**，拍完由攝影師上傳，不是自己組傳。", "拍的時候請把手機**橫著拍**。"],
+  'run:0': ["（即時播報：「第幾組上傳了！」「還有幾組沒交。」）", "（看到找不到組的人，幫忙帶過去。）"],
+  'run:1': ["（幫各隊指定集合的位置，隊跟隊之間留一點距離。）", "攝影師要站椅子的，**旁邊請一位幫忙扶好**。"],
+  'card:9': ["（帶大家一起倒數、帶掌聲。）"],
+  'gift': ["（幫忙請九位照名次排好，選號時把號碼大聲複誦一次。）"],
+  'card:11': ["今晚的合照都在手機「照片牆」，可以直接存下來。", "想唱歌的請到 KTV 這邊點歌。"]
+};
+function cue2Lines(pg, c){ if(c.bd || pg.k==='q' || pg.k==='qr' || pg.k==='qrank') return []; return (CUE2[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || []).map(x=>x.replace(/\{TN\}/g, tmZh())); }
 function cueLines(pg, c){
   if(c.bd) return ['〔蛋糕推出來，蠟燭點好〕','開唱之前，今天現場有**壽星**。'+(c.bdn?`**${c.bdn}**，請到台前來！`:''),'KTV 第一首，全場一起唱**生日快樂歌**。音樂請下！','（生日快樂歌由 KTV 機播放，請負責 KTV 的人先點好待命。）','（唱完）許願、吹蠟燭！**生日快樂！**（可以按「🎉 再放一次拉炮」。）','（請壽星說一句話；蛋糕交給工作人員切。）','（再按一次「慶生畫面」或「下一步」收起，正式開唱。）'];
   if(pg.k==='q' || pg.k==='qr'){ const B = bank(), Q = B[pg.i]; if(!Q) return [];
@@ -1786,8 +1812,8 @@ function cueLines(pg, c){
   if(pg.k==='qrank') return ['9 題全部結束！我們來看「拾記憶」排行榜。','（念前三名，請他們起立接受掌聲。）','大家的記性比我想的還好，看來上課都有在聽。沒上榜的不用急，**後面還有兩個遊戲可以追分**，自己的名次手機上看得到。','**遊戲先暫停，手機可以先放下**，接下來是今晚的重頭戲。'];
   return (CUE[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || []).map(x=>x.replace(/\{TN\}/g, tmZh()));
 }
-function cueHTML(pg, c){ const L = cueLines(pg, c), f = x => esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-  return `<div class="cue"><span class="hd">講稿</span>${L.length ? L.map(x=> x[0]==='〔' ? `<span class="do">${f(x)}</span>` : x[0]==='（' ? `<span class="nt">${f(x)}</span>` : `<p>${f(x)}</p>`).join('') : '<span class="nt">這一頁沒有固定講稿，自由發揮。</span>'}</div>`; }
+function cueHTML(pg, c){ const L = cueLines(pg, c), L2 = cue2Lines(pg, c), f = x => esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  return `<div class="cue"><span class="hd">講稿</span>${L.length ? L.map(x=> x[0]==='〔' ? `<span class="do">${f(x)}</span>` : x[0]==='（' ? `<span class="nt">${f(x)}</span>` : `<p>${f(x)}</p>`).join('') : '<span class="nt">這一頁沒有固定講稿，自由發揮。</span>'}${L2.length ? `<div class="cue2"><span class="hd">副主持人可以補充</span>${L2.map(x=> x[0]==='（' ? `<span class="nt">${f(x)}</span>` : `<p>${f(x)}</p>`).join('')}</div>` : ''}</div>`; }
 /* 提詞畫面（網址加 #cue）：另一位主持人用手機看稿，跟著控場翻頁自動換，不能操作 */
 function renderCue(){ const c = ctrl(), P = pages(), i = curPage(P), cur = P[i], nx = P[i+1], st = liveStatus(c), ov = c.qr ? '報到畫面' : c.rd ? '活動流程' : c.cy ? '創友會時間' : c.bd ? '慶生畫面' : (c.zk && S().uploads[c.zk]) ? '放大合照' : '';
   setHTML($('#cueMain'), `<div class="live-main" style="max-width:720px;margin:0 auto">
