@@ -482,6 +482,7 @@ body.tri .pnav{position:sticky;bottom:-12px;margin:12px -12px -12px}
 .intro-l{display:flex;flex-direction:column;gap:1.8cqh;align-items:flex-start}
 .rno{font-family:var(--f-num);font-weight:700;font-size:11cqw;line-height:1;color:var(--ink);background:var(--rc);border:.5cqw solid var(--ink);border-radius:3cqw;padding:.6cqw 2.4cqw;box-shadow:0 1cqw 0 var(--ink);transform:rotate(-4deg);margin-bottom:1.5cqh}
 .intro .s-title{font-size:6.4cqw}
+.optmv{flex:none;padding:2px 8px!important;font-size:13px!important;min-height:0;border-width:2px!important;box-shadow:0 2px 0 var(--ink)!important}
 .pl-i{padding:9px 0;border-bottom:1.5px dashed rgba(27,20,64,.18)}.pl-i:last-child{border-bottom:0}.pl-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:16px}.pl-m{font-size:13px}.pl-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pl-a .btn{padding:3px 10px;font-size:13px;min-height:0;border-width:2px;border-radius:999px;box-shadow:0 2px 0 var(--ink)}
 .ichips{display:flex;flex-wrap:wrap;gap:.8cqw}
 .intro.hasart .intro-l{gap:1.1cqh}.intro.hasart .rno{font-size:5.6cqw;border-radius:1.8cqw;box-shadow:0 .6cqw 0 var(--ink);margin-bottom:.4cqh}.intro.hasart .s-title{font-size:4.8cqw}.intro.hasart .ichips{gap:.5cqw;flex-wrap:nowrap}.intro.hasart .ichips span{font-size:1.3cqw;padding:.15cqw .9cqw;white-space:nowrap}.intro.hasart .rno{font-size:4.6cqw}.intro.hasart .s-title{font-size:4.2cqw}
@@ -1837,11 +1838,11 @@ function hostQuiz(c){
 function renderBank(){
   const B = bank();
   setHTML($('#hBank'), B.map((Q,i)=>`<div class="qedit" data-qi="${i}">
-      <div class="hrow"><b>第 ${i+1} 題${isOX(Q)?'（OX 是非題）':''}</b><button class="btn" data-act="bankDel" data-i="${i}" style="margin-left:auto">刪除</button></div>
+      <div class="hrow"><b>第 ${i+1} 題${isOX(Q)?'（OX 是非題）':''}</b><span style="margin-left:auto;display:flex;gap:6px"><button class="btn" data-act="bankMv" data-i="${i}" data-d="-1" ${i?'':'disabled'} aria-label="這一題往前移">▲ 上移</button><button class="btn" data-act="bankMv" data-i="${i}" data-d="1" ${i<B.length-1?'':'disabled'} aria-label="這一題往後移">▼ 下移</button><button class="btn" data-act="bankDel" data-i="${i}">刪除</button></span></div>
       <input type="text" id="bq${i}" value="${esc(Q.q)}" aria-label="題目">
-      <div class="opts">${Q.o.map((o,j)=>`<label class="opt"><input type="radio" name="ba${i}" id="ba${i}_${j}" ${Q.a===j?'checked':''} aria-label="正確答案 ${'ABCD'[j]}"><b>${'ABCD'[j]}</b><input type="text" id="bo${i}_${j}" value="${esc(o)}"></label>`).join('')}</div>
+      <div class="opts">${Q.o.map((o,j)=>`<label class="opt"><input type="radio" name="ba${i}" id="ba${i}_${j}" ${Q.a===j?'checked':''} aria-label="正確答案 ${'ABCD'[j]}"><b>${'ABCD'[j]}</b><input type="text" id="bo${i}_${j}" value="${esc(o)}">${isOX(Q)?'':`<button type="button" class="btn optmv" data-act="optMv" data-i="${i}" data-j="${j}" data-d="-1" ${j?'':'disabled'} aria-label="選項往上移">↑</button><button type="button" class="btn optmv" data-act="optMv" data-i="${i}" data-j="${j}" data-d="1" ${j<Q.o.length-1?'':'disabled'} aria-label="選項往下移">↓</button>`}</label>`).join('')}</div>
     </div>`).join('') + `<div class="hrow"><button class="btn" data-act="bankAdd">新增四選一</button><button class="btn" data-act="bankAddOX">新增 OX 是非題</button><button class="btn pri" data-act="bankSave">儲存題庫</button><span id="bankMsg" class="okline" style="font-size:15px"></span></div>
-    <div class="muted" style="font-size:14px">圓點選的是正確答案。</div>`);
+    <div class="muted" style="font-size:14px">圓點選的是正確答案。「▲ 上移／▼ 下移」調整題目順序；選項旁的 ↑ ↓ 調整 A、B、C、D 的順序，正確答案會跟著移動。調整完記得按「儲存題庫」。</div>`);
 }
 function readBank(){
   return [...document.querySelectorAll('#hBank .qedit')].map(el=>{ const i=el.dataset.qi;
@@ -2298,6 +2299,8 @@ const A = {
   async reveal(){ const c=ctrl(); await store.patch('meta','control',{quiz:{...c.quiz, state:'reveal'}, revealedUpTo:Math.max(c.revealedUpTo, c.quiz.i)}); },
   bankAdd(){ const B=readBank(); B.push({q:'',o:['','','',''],a:0}); renderBankFrom(B); },
   bankAddOX(){ const B=readBank(); B.push({q:'',o:['O','X'],a:0}); renderBankFrom(B); },
+  bankMv(b){ const B=readBank(), i=+b.dataset.i, k=i+(+b.dataset.d); if(k<0||k>=B.length) return; [B[i],B[k]]=[B[k],B[i]]; renderBankFrom(B); const m=$('#bankMsg'); if(m) m.textContent='順序已調整，還沒儲存'; },
+  optMv(b){ const B=readBank(), Q=B[+b.dataset.i], j=+b.dataset.j, k=j+(+b.dataset.d); if(!Q||k<0||k>=Q.o.length) return; [Q.o[j],Q.o[k]]=[Q.o[k],Q.o[j]]; Q.a = Q.a===j ? k : Q.a===k ? j : Q.a; renderBankFrom(B); const m=$('#bankMsg'); if(m) m.textContent='選項順序已調整，還沒儲存'; },
   bankDel(b){ const B=readBank(); B.splice(+b.dataset.i,1); renderBankFrom(B); },
   async bankSave(){ const B=readBank().filter(x=>x.q && x.o.every(Boolean)); await store.set('meta','bank',{items:B}); renderBank(); const m=$('#bankMsg'); if(m) m.textContent=`已儲存 ${B.length} 題`; },
   cardGo(b){ store.patch('meta','control',{phase:'card', card:+b.dataset.i, qr:false, rd:false, cy:false, bd:false, zk:''}); },
