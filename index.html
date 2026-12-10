@@ -253,7 +253,7 @@ th{font-size:13px;color:var(--muted);font-weight:900}
 .scard.artv .pa svg.poseart{height:100%;width:auto;max-width:100%;margin:0}
 .scard.artv .p{flex:none}
 .scard.nod .p{display:none}
-.scard img{flex:1;min-height:0;width:100%;max-width:none;object-fit:cover;border-radius:.9cqw;border:.18cqw solid var(--ink)}
+.scard img{flex:1;min-height:0;width:100%;max-width:none;object-fit:contain;background:#1b1440;border-radius:.9cqw;border:.18cqw solid var(--ink)} /* contain：整張照片都看得到，不裁掉站在邊邊的人；空出來的地方補深色 */
 .medal{margin-left:auto;flex:none;font-family:var(--f-num);font-weight:700;color:#fff;background:var(--pink);border:.18cqw solid var(--ink);border-radius:999px;padding:0 .9cqw;font-size:calc(1.3cqw*var(--k))}
 .prog{height:2cqw;border-radius:999px;background:#fff;border:.25cqw solid var(--ink);overflow:hidden;flex:1;min-width:12cqw}
 .prog i{display:block;height:100%;background:var(--pink);transition:width .6s}
@@ -1441,7 +1441,7 @@ function playerPhoto(c){
     const act = up && up.by!==ME ? `<div class="done-box"><div class="muted">這組已由組員自行上傳，攝影師這次沒有加分。</div><img src="${up.img}" alt="第 ${i+1} 組合照"></div>`
       : up ? `<div class="done-box"><div class="okline">✓ 已上傳，攝影師 +${CAM_PTS}</div><img src="${up.img}" alt="第 ${i+1} 組合照">${done?'':`<button class="big-btn ghost" data-act="upload" data-g="${i}">重拍・換一張</button>`}</div>`
       : done ? `<div class="muted">本回合已結束。</div>`
-             : `<button class="big-btn" data-act="upload" data-g="${i}">📸 幫第 ${i+1} 組拍照上傳</button>`;
+             : `<button class="big-btn" data-act="upload" data-g="${i}">📸 幫第 ${i+1} 組拍照上傳</button><div class="muted" style="font-size:14px;text-align:center;margin-top:6px">請把手機<b>橫著拍</b>，全組都要入鏡。拍不好可以重拍換一張。</div>`;
     return `<div class="card duty" style="display:flex;flex-direction:column;gap:14px">
       <div class="eyebrow">📷 你被抽中當攝影師</div>
       <div class="grp-badge"><div class="grp-num" style="background:${gColor(i)}">${i+1}</div>
