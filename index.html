@@ -2690,9 +2690,9 @@ const MOODS = {
   party:{bpm:132, chords:[[41,'maj'],[43,'maj'],[40,'min'],[45,'min']], kick:[0,4,8,12], snare:[4,12], hat:[2,6,10,14,15],         arp:[2,-1,3,2,1,-1,2,-1,3,-1,2,1,0,-1,1,2],      oct:24, bass:[0,-1,0,0,-1,0,-1,0,0,-1,0,0,-1,0,-1,0],         pad:.5,  lead:'square'},
   grand:{bpm:72,  chords:[[48,'maj'],[41,'maj'],[43,'maj'],[48,'maj']], kick:[0],        snare:[],     hat:[],                     arp:[0,-1,-1,-1,1,-1,-1,-1,2,-1,-1,-1,3,-1,-1,-1], oct:12, bass:[0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1], pad:2.6, lead:'triangle'}
 };
-MOODS.handover = MOODS.grand; MOODS.song = MOODS.party; MOODS.soft = MOODS.chill; MOODS.partysoft = MOODS.party; MOODS.playsoft = MOODS.play; // 音樂檔載不到時，信物交接沿用典禮的合成配樂
+MOODS.handover = MOODS.grand; MOODS.song = MOODS.party; MOODS.soft = MOODS.chill; MOODS.partysoft = MOODS.party; MOODS.playsoft = MOODS.play; MOODS.welcome = MOODS.chill; // 音樂檔載不到時，信物交接沿用典禮的合成配樂
 const CHORD = {maj:[0,4,7,12], min:[0,3,7,12], maj7:[0,4,7,11], m7:[0,3,7,10], '7':[0,4,7,10]};
-const MOOD_NAME = {chill:'輕鬆', play:'遊戲', think:'搶答', party:'歡樂', grand:'典禮', handover:'信物交接', song:'班歌《創十二・同行》', soft:'輕鬆（小聲）', partysoft:'歡樂（小聲）', playsoft:'遊戲（小聲）'};
+const MOOD_NAME = {welcome:'報到（今晚的歌）', chill:'輕鬆', play:'遊戲', think:'搶答', party:'歡樂', grand:'典禮', handover:'信物交接', song:'班歌《創十二・同行》', soft:'輕鬆（小聲）', partysoft:'歡樂（小聲）', playsoft:'遊戲（小聲）'};
 // 真實音樂檔（放在 music/ 資料夾）：同一種氣氛有多首就輪流播；載不到時自動退回合成配樂
 const MUSIC = {
   chill:[{"f": "music/chill1.mp3", "t": "Smokeys Lounge"}, {"f": "music/chill2.mp3", "t": "Jane Street"}, {"f": "music/chill3.mp3", "t": "Last Cappuccino in Rio"}, {"f": "music/chill4.mp3", "t": "Mas Cafe"}, {"f": "music/chill5.mp3", "t": "Orquidario"}, {"f": "music/chill6.mp3", "t": "Chica Linda"}, {"f": "music/chill7.mp3", "t": "Rosita"}, {"f": "music/chill8.mp3", "t": "Magnolia town"}, {"f": "music/chill9.mp3", "t": "Statesboro Blues"}, {"f": "music/chill10.mp3", "t": "Aint It Just Like Lovin"}, {"f": "music/chill11.mp3", "t": "CR Rider"}, {"f": "music/chill12.mp3", "t": "And Thats The Way It Goes"}, {"f": "music/chill13.mp3", "t": "Los Cabos"}, {"f": "music/chill14.mp3", "t": "Balada Gitana"}, {"f": "music/chill15.mp3", "t": "blueprint for the future"}],
@@ -2703,13 +2703,15 @@ const MUSIC = {
   party:[{"f": "music/party1.mp3", "t": "Shake That Thing"}, {"f": "music/party2.mp3", "t": "Swing Haven 10"}, {"f": "music/party3.mp3", "t": "After We Win"}, {"f": "music/party4.mp3", "t": "Dance With You"}, {"f": "music/party5.mp3", "t": "Look At Me Now"}, {"f": "music/party6.mp3", "t": "From Here on In"}],
   grand:[{"f": "music/grand1.mp3", "t": "Thank You To Life"}, {"f": "music/grand2.mp3", "t": "A New Adventure"}, {"f": "music/grand3.mp3", "t": "From Whence We Came"}, {"f": "music/grand4.mp3", "t": "If Youre Asking My Advice"}, {"f": "music/grand5.mp3", "t": "Listen To Me"}]
 };
+MUSIC.welcome = [{f:'music/welcome1.mp3', t:'今晚見'}, {f:'music/welcome2.mp3', t:'拾貳'}, {f:'music/welcome3.mp3', t:'敬這一年'}, {f:'music/welcome4.mp3', t:'冬天再長'}, ...MUSIC.chill]; // 報到入席專用：先輪播為今晚寫的四首歌，播完接輕鬆歌單
 // 哪一頁配哪種氣氛；回傳 null＝安靜（致詞時）
 function musicMood(c){
   if(c.bd) return null; // 驚喜慶生：背景音樂靜音，讓 KTV 機播生日快樂歌
   if(c.cy) return 'soft'; // 創友會時間有人在台上說話：音樂小聲
   if(c.phase==='card') return ({6:'song', 7:'chill', 8:'grand', 9:'party', 10:'chill', 11:'chill', 13:'partysoft', 14:'soft', 15:'handover'})[c.card] || null; // 14 伴手禮介紹（小聲）、15 頒感謝獎盃（接續信物交接那首） // 13＝第二屆團隊介紹
-  if(c.phase==='lobby' || c.phase==='rundown') return 'chill';
-  if(c.phase==='bless') return cerOf(c)===1 ? 'handover' : cerOf(c)===4 ? 'party' : 'chill'; // 4 給新任幹部的祝福：跟前一頁團隊介紹同一組，換頁不中斷
+  if(c.phase==='lobby') return 'welcome'; // 報到入席：輪播為今晚寫的四首歌
+  if(c.phase==='rundown') return 'chill';
+  if(c.phase==='bless') return cerOf(c)===1 ? 'handover' : cerOf(c)===4 ? 'party' : cerOf(c)===3 ? 'chill' : 'welcome'; // 4 給新任幹部的祝福：跟前一頁團隊介紹同一組，換頁不中斷
   if(c.phase==='quiz') return c.quiz.state==='rank' ? 'party' : 'think';
   if(c.phase==='puzzle') return c.pz==='chat' ? 'soft' : 'play'; // 發圖→成績同一組，音樂連續 // 聊近況：輕鬆歌單小聲播
   if(c.phase==='timeline') return c.tl==='idle' ? 'playsoft' : 'play'; // 排序開始→公布→對照同一組，音樂連續 // 排序說明小聲，開始排序後同一首音量回升
