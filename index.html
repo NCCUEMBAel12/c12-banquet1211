@@ -988,10 +988,9 @@ const ALL_ROUNDS = [ // 原則：要全組一起才成立；每個主題只出�
     '排出 12：全隊一起排出「12」，每個人都是筆畫上的一個點。蹲、坐或站都可以，排得出 12 就好，攝影師站在椅子上從上往下拍',
     '十二生肖：十二個人各演一種生肖，照「鼠牛虎兔龍蛇馬羊猴雞狗豬」的順序排成一列，要讓看照片的人猜得出來。多出來的隊友演「貓」，就是沒排上生肖的那一隻，在旁邊一臉不甘心'],
   poses:[
-    '靜止的派對：全隊假裝派對進行到一半被按下暫停鍵，有人倒酒倒到一半、有人笑到一半、有人跳起來停在半空（踮腳就好），每個人的動作都不一樣',
     '打氣圈圈：全隊圍成一圈低頭看鏡頭，每人伸一隻手到中間比讚，手機放低從下往上拍，每張臉都要入鏡',
-    '全隊合體一艘龍舟：排成一列側面對鏡頭，龍頭、鼓手、舵手、槳手就位，槳要同方向',
-    '信物合照：去把交接的老鷹雕刻和會旗請出來，再把主持人也找來，全隊和信物、主持人一起合照'] }
+    '全隊合體一艘龍舟：排成一列側面對鏡頭，龍頭、鼓手、舵手、槳手就位，槳要同方向'],
+  withPose:{ match:'龍舟', names:['張強'] } } // 抽到含 match 的題目時，這幾位固定排進那一隊
 ];
 const ROUNDS = ALL_ROUNDS.filter(r=>!r.hidden); // 實際會玩的回合
 // 是非題：選項只有兩個（'O'、'X'）的題目，按鈕改成綠色 O、紅色 X
@@ -1225,10 +1224,16 @@ function buildRound(r){
         gs[tgIdx][gs[tgIdx].indexOf(out1)] = id; gs[from][gs[from].indexOf(id)] = out1; });
     } else if(want.length) tgIdx = 0;
   }
+  const need = Math.max(1, gs.length - (tgIdx>=0 ? 1 : 0)); // 指定同隊那一隊有固定題目，其餘各隊才需要抽題
   const pool = [...shuffle(R.must||[]), ...shuffle(R.poses)]; // must 的題目先發，再從其他題目補足，最後打亂給各組
-  const poses = R.items ? itemPoses(gs.length) : shuffle(pool.slice(0, gs.length)).concat(pool.slice(gs.length));
+  const poses = R.items ? itemPoses(gs.length) : shuffle(pool.slice(0, need)).concat(pool.slice(need));
   let pi = 0; const out = gs.map((m,i)=>({ m, pose: i===tgIdx ? R.together.pose : poses[pi++ % poses.length], cam: null }));
-  assignCams(out, new Set([...vip, ...tgIds]), new Set(allGroups().flatMap((G,i)=> i===r ? [] : (G||[]).map(g=>g.cam).filter(Boolean))));
+  const wpIds = new Set();
+  if(R.withPose){ const gi = out.findIndex(g=>String(g.pose).includes(R.withPose.match));
+    if(gi>=0) ps.filter(p=>R.withPose.names.includes(p.name)).forEach(p=>{ wpIds.add(p.id); const from = out.findIndex(g=>g.m.includes(p.id)); if(from<0 || from===gi) return;
+      const cand = out[gi].m.filter(o=>!tgIds.has(o) && !wpIds.has(o)), sw = cand.find(o=>!vip.has(o)) || cand[0]; if(!sw) return;
+      out[gi].m[out[gi].m.indexOf(sw)] = p.id; out[from].m[out[from].m.indexOf(p.id)] = sw; }); }
+  assignCams(out, new Set([...vip, ...tgIds, ...wpIds]), new Set(allGroups().flatMap((G,i)=> i===r ? [] : (G||[]).map(g=>g.cam).filter(Boolean))));
   return out;
 }
 // 攝影師兩組兩組互換：第 1、2 組互拍，第 3、4 組互拍…；組數是單數時，最後三組輪流（A 拍 B、B 拍 C、C 拍 A）。每組只會被借走一個人
