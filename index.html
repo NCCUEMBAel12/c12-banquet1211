@@ -1359,7 +1359,7 @@ function signinCard(){
 function renderPlayer(){
   const me = ME && S().players[ME];
   $('#pCheckin').hidden = !!me; $('#pMain').hidden = !me; $('#pNav').hidden = !me;
-  if(!me){ if(window._ciNote){ $('#ciErr').textContent = window._ciNote; window._ciNote = ''; } const hasR = roster().length>0; $('#ciRoleField').hidden = hasR && !window._walkin; $('#ciWalkin').hidden = !hasR || !!window._walkin; renderSug();
+  if(!me){ if(window._ciNote){ $('#ciErr').textContent = window._ciNote; window._ciNote = ''; } const hasR = roster().length>0; $('#ciRoleField').hidden = hasR && !window._walkin; $('#ciWalkin').hidden = !hasR || !!window._walkin; $('#ciWalkin').textContent = window._browse ? '名單裡真的沒有我（臨時加入）' : '找不到我的名字？看全部名單'; renderSug();
     setHTML($('#ciRoles'), ROLES.map(r=>`<button class="chip" data-act="role" data-r="${r}" aria-pressed="${(window._ciRole||'學長姐')===r}">${r}</button>`).join('')); return; }
   const rk = ranking(), mine = rk.find(x=>x.id===ME);
   setHTML($('#pWho'), `${esc(me.name)}<small>${esc(roleLabel(me))}</small>`);
@@ -1379,10 +1379,20 @@ function renderPlayer(){
     $('#blMine').textContent = n ? `你已送出 ${n} 則祝福，可以再送。` : '';
   }
 }
+const nameNorm = s => String(s||'').replace(/[\s　·・.]/g,'').replace(/臺/g,'台').replace(/(學長|學姊|學姐|老師|同學)$/,'').toLowerCase();
+function nameHits(raw){
+  const R = roster(), v = nameNorm(raw); if(!R.length) return [];
+  if(!v) return window._browse ? R : [];
+  const sub = R.filter(x=>nameNorm(x.name).includes(v) || v.includes(nameNorm(x.name)));
+  if(sub.length) return sub.slice(0,12);
+  const sc = x => { const n = nameNorm(x.name); return [...new Set(v)].filter(ch=>n.includes(ch)).length; };
+  return R.map(x=>[sc(x),x]).filter(a=>a[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,8).map(a=>a[1]);
+}
 function renderSug(){
-  const v = $('#ciName').value.trim(), R = roster();
-  const hit = R.length && v ? R.filter(x=>x.name.includes(v)).slice(0,8) : [];
-  setHTML($('#ciSug'), hit.map(x=>`<button class="chip" data-act="pickName" data-n="${esc(x.name)}">${esc(x.name)}${x.team?` <small class="muted">${esc(x.team)}</small>`:''}</button>`).join(''));
+  const R = roster(), hit = nameHits($('#ciName').value), v = nameNorm($('#ciName').value);
+  const fuzzy = v && hit.length && !hit.some(x=>nameNorm(x.name).includes(v));
+  const tip = !R.length ? '' : window._browse && !v ? '<div class="muted" style="width:100%;font-size:14px">全部名單在這裡，直接點自己的名字：</div>' : fuzzy ? '<div class="muted" style="width:100%;font-size:14px">是不是這幾位？直接點名字：</div>' : (v && !hit.length ? '<div class="muted" style="width:100%;font-size:14px">沒有相近的名字。試試只打姓，或只打名字裡的一個字。</div>' : '');
+  setHTML($('#ciSug'), tip + hit.map(x=>`<button class="chip" data-act="pickName" data-n="${esc(x.name)}">${esc(x.name)}${x.team?` <small class="muted">${esc(x.team)}</small>`:''}</button>`).join(''));
 }
 function playerGame(c, rk, mine){
   const cnt = players().length;
@@ -2193,18 +2203,19 @@ const A = {
   view(b){ location.hash = b.dataset.v; },
   role(b){ window._ciRole = b.dataset.r; $('#ciRoles')._h=''; renderPlayer(); },
   async checkin(){
-    const name = $('#ciName').value.trim(), role = window._ciRole || '學長姐';
+    let name = $('#ciName').value.trim(); const role = window._ciRole || '學長姐';
     if(!name){ $('#ciErr').textContent = '請輸入名字'; return; }
+    if(roster().length && !window._walkin && !roster().some(x=>x.name===name)){ const hs = nameHits(name), v = nameNorm(name), ex = hs.filter(x=>nameNorm(x.name)===v); const one = ex.length===1 ? ex[0] : (hs.length===1 && nameNorm(hs[0].name).includes(v) ? hs[0] : null); if(one){ name = one.name; $('#ciName').value = name; } }
     const exist = players().find(p=>p.name===name);
     const R = roster(), inR = R.find(x=>x.name===name);
     if(exist){ ME = exist.id; }
     else if(inR){ ME = 'p_'+uid(); await store.set('players', ME, {name, role:inR.role, gender:inR.gender, team:inR.team, at:Date.now()}); }
-    else if(R.length && !window._walkin){ $('#ciErr').textContent = '名冊上找不到這個名字，請點選下方出現的名字'; return; }
+    else if(R.length && !window._walkin){ $('#ciErr').textContent = nameHits(name).length ? '請直接點下面的名字（不用打全名）' : '找不到相近的名字。請點「找不到我的名字」看全部名單'; return; }
     else { ME = 'p_'+uid(); await store.set('players', ME, {name, role, at:Date.now()}); }
     LS.set('c12pid', ME); $('#ciErr').textContent=''; render(); party();
   },
   pickName(b){ $('#ciName').value = b.dataset.n; A.checkin(); },
-  walkin(){ window._walkin = true; $('#ciErr').textContent=''; render(); },
+  walkin(){ if(!window._browse){ window._browse = true; $('#ciName').value=''; } else window._walkin = true; $('#ciErr').textContent=''; render(); },
   ptab(b){ pTab = b.dataset.t; render(); window.scrollTo(0,0); },
   wallr(b){ wallRound = b.dataset.v; render(); },
   zoom(b){ const u = S().uploads[b.dataset.k]; if(!u) return;
