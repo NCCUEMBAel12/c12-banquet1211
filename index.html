@@ -984,7 +984,7 @@ const ALL_ROUNDS = [ // 原則：要全組一起才成立；每個主題只出�
     '啦啦隊：前排蹲、後排站排成金字塔隊形（不用疊），全員同一個加油手勢'] },
   { title:'大隊合照', teams:3, level:'終極', color:'var(--yellow)',
     together:{ names:['陳靜瑩','張家齊','于卓民','陳淑珠'], pose:'大愛心：全隊手牽手圍成一顆大愛心，把 LISA 會長、家齊會長、于老師和淑珠班媽圍在愛心正中間，四位在裡面比讚。攝影師站到椅子上從上往下拍，愛心的形狀要看得出來' }, // 這幾位固定排在同一隊，那一隊固定拿這一題
-    how:['全場分成 3 大隊','全隊一起排出手機上指定的大隊形','三隊輪流幫彼此拍照上傳','最後一回合，前三名照樣加分'], must:[
+    how:['全場分成幾個大隊','全隊一起排出手機上指定的大隊形','各隊輪流幫彼此拍照上傳','最後一回合，前三名照樣加分'], must:[
     '排出 12：全隊一起排出「12」，每個人都是筆畫上的一個點。蹲、坐或站都可以，排得出 12 就好，攝影師站在椅子上從上往下拍',
     '十二生肖：十二個人各演一種生肖，照「鼠牛虎兔龍蛇馬羊猴雞狗豬」的順序排成一列，要讓看照片的人猜得出來。多出來的隊友演「貓」，就是沒排上生肖的那一隻，在旁邊一臉不甘心'],
   poses:[
@@ -1190,8 +1190,10 @@ function makeGroups(ids, count, pc, vipSet, teamOf={}){
 // 男女分組：每回合可設定「男女分開」(split) 或「隨機混合」(mix)，主持人可在合照頁切換
 const gnorm = g => /^\s*(女|f)/i.test(g||'') ? '女' : /^\s*(男|m)/i.test(g||'') ? '男' : '';
 const genderMode = r => (ctrl().gmodes||[])[r] || ROUNDS[r].gender || 'mix';
+// 大隊回合的隊數：主持人可指定 3 或 4；沒指定就看人數，48 人以上分 4 隊（每隊 12 人起），不到就 3 隊
+const tmN = () => { const t = (ctrl()||{}).tn; return t===3 || t===4 ? t : (hereG3().length >= 48 ? 4 : 3); }, tmZh = () => '零一二三四五'[tmN()];
 function roundPools(r){ // 這回合要各自分組的人群：混合時一群，男女分開時兩群
-  const R = ROUNDS[r], ps = hereG3(), cnt = n => R.teams ? Math.max(1, Math.min(R.teams, n)) : Math.max(1, Math.round(n / R.size));
+  const R = ROUNDS[r], ps = hereG3(), cnt = n => R.teams ? Math.max(1, Math.min(tmN(), n)) : Math.max(1, Math.round(n / R.size));
   if(genderMode(r)==='split'){
     const M = ps.filter(p=>gnorm(p.gender)==='男'), F = ps.filter(p=>gnorm(p.gender)==='女'), U = ps.filter(p=>!gnorm(p.gender));
     if(M.length>=2 && F.length>=2){
@@ -1758,12 +1760,12 @@ const CUE = {
   'tl2': ["時間到！我們來對答案。", "（看著照片講一兩句：麻布山林、越南畢旅、淡蘭古道……）"],
   'tl3': ["來看各組的成績，綠色是排對的位置。","（挑錯最多的那組）這一組的時間軸比較有創意。", "原來這一年我們一起去了這麼多地方。**請大家回座，繼續用餐。**"],
   'card:10': ["（等大家回座）用餐時間，大螢幕會輪播這一年的照片，大家邊吃邊看。看到自己的醜照，請不要找主持人。", "**八點十分左右玩最後一個遊戲。**頒完獎之後還有 **KTV**，想唱的可以先想好歌。", "要先離開的學長姐，離開前請在手機下方「流程」頁按**「先行離席」**。謝謝你今晚的參與，路上小心。"],
-  'overview': ["大家吃得差不多了嗎？吃飽要起來動一動，不然等一下拍照會顯胖。我們來玩最後一個遊戲「拾笑容」，共兩回合：先小組，再全場三大隊。", "每回合都一樣：**看手機找到同組的人，一起做出手機上指定的姿勢**。有示意圖，大致像就可以。", "**別組會派一位攝影師來拍，拍完由攝影師上傳。**越快上傳分數越高，照片會出現在大螢幕。", "**互拍的兩組一先一後**：手機寫「先拍」的先擺姿勢；寫「後拍」的等前一組上傳後再拍。", "提醒：**動作量力而為，安全第一，形象第二。當攝影師的人看手機指示出發，拍完再回自己那組。**"],
+  'overview': ["大家吃得差不多了嗎？吃飽要起來動一動，不然等一下拍照會顯胖。我們來玩最後一個遊戲「拾笑容」，共兩回合：先小組，再全場{TN}大隊。", "每回合都一樣：**看手機找到同組的人，一起做出手機上指定的姿勢**。有示意圖，大致像就可以。", "**別組會派一位攝影師來拍，拍完由攝影師上傳。**越快上傳分數越高，照片會出現在大螢幕。", "**互拍的兩組一先一後**：手機寫「先拍」的先擺姿勢；寫「後拍」的等前一組上傳後再拍。", "提醒：**動作量力而為，安全第一，形象第二。當攝影師的人看手機指示出發，拍完再回自己那組。**"],
   'intro:0': ["第一回合，**5 個人一組**，先暖身。"],
   'run:0': ["請看手機，找隊友，開始！", "（照片上傳時可以即時講評：「第三組上傳了！」）","（上方會顯示這一回合已進行多久：滿 3 分鐘變橘色，喊「還沒上傳的加快囉！」；滿 4 分鐘變紅色，就翻到成績。）", "（想在投影幕放大某一組的照片：到「遊戲 › 三・合照」點那張照片，再點一次收起。）", "（大部分組上傳後，再翻到成績。）"],
   'done:0': ["第一回合成績出爐，恭喜最快的三組！", "接下來是最後一回合，全場總動員。"],
-  'intro:1': ["最後一回合，全場分成**三大隊**，每隊十幾個人。這一回合分數最高。"],
-  'run:1': ["**請三隊到指定的位置集合**，看手機上的題目，開始！","（上方會顯示已進行多久：滿 3 分鐘喊加快，滿 4 分鐘翻到成績。）", "（「大愛心」那一隊有 LISA 會長、家齊會長、于老師和淑珠班媽，四位站在愛心中間。）", "（「大愛心」和「排出 12」要從上往下拍，攝影師站椅子時請旁邊的人扶好。）", "（「十二生肖」那一隊可以帶一句：）十二個人各演一種生肖，**龍只有一個名額**；多出來的隊友演「**貓**」，站旁邊，表情要很不甘心。"],
+  'intro:1': ["最後一回合，全場分成**{TN}大隊**，每隊十幾個人。這一回合分數最高。"],
+  'run:1': ["**請{TN}隊到指定的位置集合**，看手機上的題目，開始！","（上方會顯示已進行多久：滿 3 分鐘喊加快，滿 4 分鐘翻到成績。）", "（「大愛心」那一隊有 LISA 會長、家齊會長、于老師和淑珠班媽，四位站在愛心中間。）", "（「大愛心」和「排出 12」要從上往下拍，攝影師站椅子時請旁邊的人扶好。）", "（「十二生肖」那一隊可以帶一句：）十二個人各演一種生肖，**龍只有一個名額**；多出來的隊友演「**貓**」，站旁邊，表情要很不甘心。"],
   'done:1': ["兩回合全部完成，謝謝大家！今晚的照片保證比畢業照精彩，手機「照片牆」都看得到，可以儲存。", "**請大家回座，接下來公布成績。**"],
   'card:9': ["大家都回座了嗎？三個遊戲的分數，系統都算好了，沒有人工、沒有黑箱。今晚的「拾貳之星」**取前 12 名**。", "第一名是誰？我們一起倒數，三、二、一！"],
   'gift': ["接下來是「拾福袋」。請**第 4 名到第 12 名，九位一起上台**，照投影幕右邊的名單排成一排。", "台上有 **9 個福袋，編號 1 到 9**，裡面都是「一打」的好東西，**打開才知道是什麼**。", "規則：**名次在前的先選**。從第 4 名開始，一位一位喊號碼，喊完就翻開。福袋最後一起拿。", "（念投影幕上輪到的名字，請他喊號碼；在上方按那個號碼，投影幕就會翻開。每人約 30 秒。）", "（選號前可以放話：「我偷偷說，5 號很重喔。」開出來時帶全場一起喊出禮物。）","（最後一位只剩一袋）這就叫命中注定。", "（得獎人已離席：請同組的人代選代領。）", "九個福袋都有主人了！請工作人員照號碼把福袋交給台上九位，**我們一起拍一張**。（拍完請九位回座）", "恭喜今晚的十二位拾貳之星。也謝謝贊助獎品的**花花、奕君學姊**，和準備伴手禮的**家齊會長**。"],
@@ -1777,7 +1779,7 @@ function cueLines(pg, c){
     if(pg.k==='q') return [`第 ${pg.i+1} 題。**${Q.q}**`, isOX(Q) ? '（OX 題：對的按 O，錯的按 X。）' : '（'+Q.o.map((o,j)=>'ABCD'[j]+' '+o).join('／')+'）', '（倒數結束後會自動公布答案，不用按。）'];
     return [`正確答案是：**${ansLabel(Q)}**`, '（可以點一兩位答錯的人互動一下，控制在 1 分鐘內。）', ...(/創友會/.test(Q.q) ? ['這一題很多人答錯。**今天創友會的理事長和秘書長都在現場，請他們來說明。**','**掌聲歡迎創友會郭土水理事長、施瑩佳秘書長上台！**','（正解：第四個是「**服務利他**」。四大宗旨：終身學習、勇於表現、樂於分享、服務利他。先不要說破，留給理事長講。）','（按「創友會時間」切換投影幕；兩位講完再按一次或按「下一步」收起。）','（兩位下台後）謝謝理事長、秘書長。我們繼續下一題。'] : []), ...(pg.i===B.length-1 ? ['（這是最後一題，下一頁是排行榜。）'] : [])]; }
   if(pg.k==='qrank') return ['9 題全部結束！我們來看「拾記憶」排行榜。','（念前三名，請他們起立接受掌聲。）','大家的記性比我想的還好，看來上課都有在聽。沒上榜的不用急，**後面還有兩個遊戲可以追分**，自己的名次手機上看得到。','**遊戲先暫停，手機可以先放下**，接下來是今晚的重頭戲。'];
-  return CUE[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || [];
+  return (CUE[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || []).map(x=>x.replace(/\{TN\}/g, tmZh()));
 }
 function cueHTML(pg, c){ const L = cueLines(pg, c), f = x => esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   return `<div class="cue"><span class="hd">講稿</span>${L.length ? L.map(x=> x[0]==='〔' ? `<span class="do">${f(x)}</span>` : x[0]==='（' ? `<span class="nt">${f(x)}</span>` : `<p>${f(x)}</p>`).join('') : '<span class="nt">這一頁沒有固定講稿，自由發揮。</span>'}</div>`; }
@@ -1829,7 +1831,7 @@ function hostPhoto(c){
   const hasG = players().some(p=>gnorm(p.gender));
   const plan = ROUNDS.map((R,i)=>{ const pools = roundPools(i), mode = genderMode(i), label = mode==='split' ? '男女分開' : '隨機混合';
     const gcell = !hasG ? '–' : i <= r ? label : `<button class="btn" data-act="gmode" data-r="${i}">${label}</button>`;
-    return `<tr><td>R${i+1}</td><td>${esc(R.title)}</td><td>${esc(R.level)}</td><td>${gcell}</td><td class="num">${pools.reduce((t,p)=>t+p.count,0)} 組</td><td class="num">${pools.map(p=>(p.label?p.label+'：':'')+dist(p.ids.length,p.count)).join('<br>')}</td></tr>`; }).join('');
+    return `<tr><td>R${i+1}</td><td>${esc(R.title)}</td><td>${esc(R.level)}</td><td>${gcell}</td><td class="num">${pools.reduce((t,p)=>t+p.count,0)} ${R.teams?'隊':'組'}${R.teams && i>r ? ` <button class="btn" data-act="tnCycle" style="padding:2px 8px;font-size:13px">${(c.tn===3||c.tn===4) ? '指定 '+c.tn+' 隊' : '依人數自動'}・改</button>` : ''}</td><td class="num">${pools.map(p=>(p.label?p.label+'：':'')+dist(p.ids.length,p.count)).join('<br>')}</td></tr>`; }).join('');
   let ctl;
   if(c.phase!=='photo') ctl = `<button class="btn pri" data-act="phase" data-p="photo">切換到遊戲三</button>`;
   else if(c.roundState==='chat') ctl = `<span class="okline" style="font-size:16px">聊近況中・剩 ${clock(chatDead(c))}</span><button class="btn gold" data-act="chatEnd">提早結束，公布姿勢</button>`;
@@ -2038,7 +2040,7 @@ function screenPhoto(c){
     ${ROUNDS.map((R,i)=>{ const art = PA((R.must||R.poses||[])[0]||''); return `${i?'<div style="align-self:center;font-family:var(--f-display);font-weight:900;font-size:5cqw;color:var(--yellow);text-shadow:.06em .06em 0 var(--ink)">→</div>':''}<div style="flex:1;min-width:0;max-width:40cqw;background:#fff;color:var(--ink);border:.35cqw solid var(--ink);border-radius:2.4cqw;box-shadow:0 .8cqw 0 var(--ink);padding:1.6cqh 1.8cqw;display:flex;flex-direction:column;align-items:center;gap:1cqh;transform:rotate(${i%2?'.6':'-.6'}deg)">
       <div style="display:flex;align-items:center;gap:1.2cqw;align-self:flex-start"><span style="font-family:var(--f-num);font-weight:700;font-size:4.4cqw;line-height:1;background:${R.color};border:.3cqw solid var(--ink);border-radius:1.2cqw;padding:.3cqw 1.2cqw">R${i+1}</span><span style="font-family:var(--f-display);font-weight:900;font-size:3.6cqw;white-space:nowrap">${esc(R.title)}</span></div>
       ${art?`<div style="flex:1;min-height:0;width:100%;display:grid;place-items:center;overflow:hidden"><div style="height:100%;aspect-ratio:1/1;max-width:100%">${art}</div></div>`:'<div style="flex:1"></div>'}
-      <div style="font-weight:900;font-size:2.3cqw;white-space:nowrap">${R.teams?`全場分 ${R.teams} 大隊`:`約 ${R.size} 人一組`}・${esc(R.level)}</div></div>`; }).join('')}</div>
+      <div style="font-weight:900;font-size:2.3cqw;white-space:nowrap">${R.teams?`全場分 ${tmN()} 大隊`:`約 ${R.size} 人一組`}・${esc(R.level)}</div></div>`; }).join('')}</div>
     <div class="s-sub" style="text-align:center;flex:none">每一回合都會重新分組、換新姿勢；怎麼玩，下一頁說明</div>`;
   if(c.roundState==='done') return screenResult(r);
   if(c.roundState==='chat') return screenChat(c);
@@ -2330,6 +2332,7 @@ const A = {
   chatEnd(){ if(ctrl().roundState==='chat') store.patch('meta','control',{roundState:'running'}); },
   introRound(b){ store.patch('meta','control',{phase:'photo', intro:+b.dataset.r}); },
   async reroll(){ const r=ctrl().photoRound; const all=JSON.parse(JSON.stringify(allGroups())); all[r]=buildRound(r); await store.patch('meta','control',{groupsJson:JSON.stringify(all)}); },
+  tnCycle(){ const t = (ctrl()||{}).tn; store.patch('meta','control',{tn: t===3 ? 4 : t===4 ? 0 : 3}); },
   gmode(b){ const r = +b.dataset.r, m = ROUNDS.map((_,i)=>genderMode(i)); m[r] = m[r]==='split' ? 'mix' : 'split'; store.patch('meta','control',{gmodes:m}); },
   endRound(){ store.patch('meta','control',{roundState:'done'}); },
   async qstart(b){ await store.patch('meta','control',{phase:'quiz', quiz:{i:+b.dataset.i, state:'q', startAt:Date.now()}}); },
