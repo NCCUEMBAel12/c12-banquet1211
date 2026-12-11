@@ -2497,7 +2497,7 @@ function pzImg(key, cols, rows){
 async function makePz(key, cols, rows){
   const W = cols*240, H = rows*400, c = document.createElement('canvas'); c.width=W; c.height=H; const x = c.getContext('2d');
   const sc = PZ_SCENES[+key.slice(2) % PZ_SCENES.length];
-  try{ await document.fonts.load('900 100px "Fredoka"', '12'); }catch(e){}
+  try{ await Promise.race([document.fonts.load('900 100px "Fredoka"', '12'), new Promise(r=>setTimeout(r, 700))]); }catch(e){} // 網路慢時字型可能載不下來：最多等 0.7 秒就先畫，不讓拼圖卡住
   drawScene(x, W, H, sc); return c.toDataURL('image/jpeg',.82);
 }
 function drawScene(x, W, H, sc){
@@ -2726,8 +2726,11 @@ async function simTl(n){ const gs = pzGroups(), mine = myPz(), ids = tlPhotos().
     for(let s=0;s<(i%3);s++){ const a = Math.floor(Math.random()*o.length), b = Math.floor(Math.random()*o.length); [o[a],o[b]] = [o[b],o[a]]; }
     await store.set('tdone', String(i), {g:i, order:o, at:Date.now()+k, by:pzAll(gs[i])[0]}); k++; } }
 Object.assign(A, {
-  async pzStart(){ for(const k of Object.keys(S().pdone)) await store.del('pdone', k);
-    await store.set('meta','puzzle',{groupsJson:JSON.stringify(buildPuzzle()), at:Date.now()}); await store.patch('meta','control',{phase:'puzzle', pz:'running', pzAt:Date.now()}); },
+  async pzStart(){ try{ for(const k of Object.keys(S().pdone)) await store.del('pdone', k); }catch(e){}
+    let G; try{ G = buildPuzzle(); }catch(e){ G = null; }
+    if(!G || !G.length){ const ids = shuffle(here().filter(p=>!noG2(p)).map(p=>p.id)), n = Math.max(1, Math.ceil(ids.length/6)), gs = Array.from({length:n},()=>[]); ids.forEach((id,i)=>gs[i%n].push(id)); // 保底：正規分組出錯時改用單純平均分組，遊戲照常進行
+      G = gs.filter(m=>m.length).map((m,i)=>{ const {cols,rows} = pzDims(m.length), cells = [...m]; while(cells.length < cols*rows) cells.push(null); const order = shuffle(cells); return { cells:order, img:'b:'+(i%8), cols, rows, code:order.filter(Boolean).map(()=>Math.floor(Math.random()*10)).join('') }; }); }
+    await store.set('meta','puzzle',{groupsJson:JSON.stringify(G), at:Date.now()}); await store.patch('meta','control',{phase:'puzzle', pz:'running', pzAt:Date.now()}); },
   pzEnd(){ store.patch('meta','control',{pz:'done'}); },
   pzForce(b){ const g = +b.dataset.g; if(!S().pdone[g]) store.set('pdone', String(g), {g, at:Date.now(), by:'host'}); },
   async pzSubmit(){ const gs = pzGroups(), gi = gs.findIndex(g=>g.cells.includes(ME)); if(gi<0 || ctrl().pz!=='running' || S().pdone[gi]) return;
