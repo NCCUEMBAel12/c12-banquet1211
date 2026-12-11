@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>創12交接晚宴・合照</title>
+<style>*{box-sizing:border-box;margin:0}body{font-family:system-ui,"Noto Sans TC",sans-serif;background:#FFF6E2;color:#2B1B17}body.one{background:#000}
+.one img{position:fixed;inset:0;width:100vw;height:100vh;object-fit:contain}
+h1{font-size:22px;text-align:center;padding:18px 12px 4px;color:#C4161C}p.s{text-align:center;font-size:13px;color:#8a5a2b;padding-bottom:10px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;padding:12px}.c{background:#fff;border:2px solid #C4161C;border-radius:14px;overflow:hidden}.c img{width:100%;display:block}.c b{display:block;padding:8px 12px 2px;font-size:15px}.c span{display:block;padding:0 12px 10px;font-size:12px;color:#6B3A30}</style></head>
+<body><div id="app"><p class="s" style="padding:40px">載入中…</p></div>
+<script>
+const B='https://firestore.googleapis.com/v1/projects/c12-banquet/databases/(default)/documents/events/c12-handover-2026/', K='?key=AIzaSyB8Lkd_ADf2e0hJ9w4Z2-w6WWHpSSmnHV0';
+const one=new URLSearchParams(location.search).get('one'), app=document.getElementById('app');
+(async()=>{ try{
+  if(one){ document.body.className='one'; const d=await (await fetch(B+'uploads/'+one+K)).json(); app.innerHTML='<img id="ph" src="'+d.fields.img.stringValue+'">'; document.title='ok '+one; return; }
+  const [u,c,p]=await Promise.all([fetch(B+'uploads'+K+'&pageSize=100').then(r=>r.json()), fetch(B+'meta/control'+K+'&mask.fieldPaths=groupsJson').then(r=>r.json()), fetch(B+'players'+K+'&pageSize=300&mask.fieldPaths=name').then(r=>r.json())]);
+  const nm={}; (p.documents||[]).forEach(x=>nm[x.name.split('/').pop()]=x.fields.name.stringValue); let G=[]; try{G=JSON.parse(c.fields.groupsJson.stringValue)}catch(e){}
+  const docs=(u.documents||[]).map(x=>({r:+x.fields.r.integerValue,g:+x.fields.g.integerValue,img:x.fields.img.stringValue})).sort((a,b)=>a.r-b.r||a.g-b.g);
+  app.innerHTML='<h1>創12 班聯會交接晚宴・拾笑容合照</h1><p class="s">2026.12.11　共 '+docs.length+' 張　長按照片可以存下來</p><div class="g">'+docs.map(d=>{ const gr=(G[d.r]||[])[d.g]||{}; return '<div class="c"><img src="'+d.img+'"><b>'+(d.r?'第二回合・第 ':'第一回合・第 ')+(d.g+1)+(d.r?' 隊　':' 組　')+String(gr.pose||'').split('：')[0]+'</b><span>'+[...new Set((gr.m||[]).map(i=>nm[i]).filter(Boolean))].join('、')+'</span></div>'; }).join('')+'</div>';
+}catch(e){ app.innerHTML='<p class="s" style="padding:40px">讀取失敗：'+e+'</p>'; } })();
+</script></body></html>
