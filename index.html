@@ -1081,7 +1081,7 @@ const PREVIEW = !CONFIG.firebase.apiKey || /[?&]preview=1/.test(location.search)
 const BD_SHOW = !PREVIEW || /[?&]bd=1/.test(location.search); // 驚喜慶生：試玩版看不到按鈕和提醒，正式場（或網址加 &bd=1）才有
 let store;
 const blessLive = c => c.phase==='lobby' || (c.phase==='bless' && c.blessOpen); // 報到期間就開放祝福；祝福回顧頁由主持人開關
-function freshControl(){ return { phase:'lobby', photoRound:-1, roundState:'idle', groupsJson:'[]', quiz:{i:-1,state:'idle',startAt:0}, revealedUpTo:-1, blessOpen:false, intro:-1, pz:'idle', tl:'idle', tlv:0, qr:false, rd:false, cy:false, bd:false, zk:'', cer:0, card:0, mus:true, vol:.6 }; }
+function freshControl(){ return { phase:'lobby', photoRound:-1, roundState:'idle', groupsJson:'[]', quiz:{i:-1,state:'idle',startAt:0}, revealedUpTo:-1, blessOpen:false, intro:-1, pz:'idle', tl:'idle', tlv:0, qr:false, rd:false, cy:false, bd:false, lg:false, zk:'', cer:0, card:0, mus:true, vol:.6 }; }
 const S = () => store.s;
 const ctrl = () => Object.assign(freshControl(), S().meta.control || {});
 const bank = () => (S().meta.bank && S().meta.bank.items) || DEFAULT_BANK;
@@ -1704,7 +1704,7 @@ function jumpBar(P, i){ // 跳頁列：上排是整晚的段落，點一段展�
     <div class="jpages"><span class="jlab">這一段</span>${P.map((pg,k)=> segOf[k]===open ? `<button class="${k===i?'now':''}" data-act="pgJump" data-i="${k}">${esc(lab(pg))}</button>` : '').join('')}</div></div>`;
 }
 function hostLive(c){
-  const P = pages(), i = curPage(P), cur = P[i], nx = P[i+1], pv = P[i-1], ri = rdNow(c), slot = RUNDOWN[ri], ov = c.qr ? '報到畫面' : c.rd ? '活動流程' : c.cy ? '創友會時間' : c.bd ? '慶生畫面' : (c.zk && S().uploads[c.zk]) ? '放大合照' : '';
+  const P = pages(), i = curPage(P), cur = P[i], nx = P[i+1], pv = P[i-1], ri = rdNow(c), slot = RUNDOWN[ri], ov = c.qr ? '報到畫面' : c.rd ? '活動流程' : c.cy ? '創友會時間' : c.bd ? '慶生畫面' : c.lg ? '補介紹來賓' : (c.zk && S().uploads[c.zk]) ? '放大合照' : '';
   const st = liveStatus(c), gm = {quiz:'快問快答', puzzle:'拼圖', timeline:'排序', photo:'合照'}[c.phase];
   return `<div class="live">
     ${jumpBar(P, i)}
@@ -1725,7 +1725,7 @@ function hostLive(c){
       ${VIEW==='all' ? '' : `<div><div class="muted" style="font-size:13px;font-weight:700;margin-bottom:6px">投影幕現在的畫面</div><div class="mirror"><div class="frame"><div class="stage">${screenHTML(c).replace(/\sid="[^"]*"/g,'')}</div></div></div></div>`}
       ${gm ? `<button class="btn" data-act="goGame">看${gm}的詳細狀況</button>` : ''}
       ${slot && slot.host ? `<div class="note">${esc(slot.host)}</div>` : ''}
-      <div class="hrow"><span class="muted" style="font-size:14px">投影幕臨時顯示：</span><button class="btn ${c.rd?'gold':''}" data-act="rdScreen">${c.rd?'收起活動流程':'活動流程'}</button><button class="btn ${c.cy?'gold':''}" data-act="cyScreen">${c.cy?'收起創友會時間':'創友會時間'}</button>${BD_SHOW ? `<button class="btn ${c.bd?'gold':''}" data-act="bdScreen">${c.bd?'收起慶生畫面':'🎂 慶生畫面'}</button><button class="btn" data-act="bdName">壽星：${c.bdn?esc(c.bdn):'未設定'}</button>${c.bd?'<button class="btn" data-act="bdPop">🎉 再放一次拉炮</button>':''}` : ''}<button class="btn ${c.qr?'gold':''}" data-act="qrScreen">${c.qr?'收起報到畫面':'報到畫面'}</button></div>
+      <div class="hrow"><span class="muted" style="font-size:14px">投影幕臨時顯示：</span><button class="btn ${c.rd?'gold':''}" data-act="rdScreen">${c.rd?'收起活動流程':'活動流程'}</button><button class="btn ${c.cy?'gold':''}" data-act="cyScreen">${c.cy?'收起創友會時間':'創友會時間'}</button>${BD_SHOW ? `<button class="btn ${c.bd?'gold':''}" data-act="bdScreen">${c.bd?'收起慶生畫面':'🎂 慶生畫面'}</button><button class="btn" data-act="bdName">壽星：${c.bdn?esc(c.bdn):'未設定'}</button>${c.bd?'<button class="btn" data-act="bdPop">🎉 再放一次拉炮</button>':''}` : ''}<button class="btn ${c.lg?'gold':''}" data-act="lgScreen">${c.lg?'收起補介紹':'補介紹來賓（晚到的）'}</button><button class="btn ${c.qr?'gold':''}" data-act="qrScreen">${c.qr?'收起報到畫面':'報到畫面'}</button></div>
       <div class="hrow"><span class="muted" style="font-size:14px">音樂：</span><button class="btn ${c.mus===false?'':'gold'}" data-act="musToggle">${c.mus===false ? '已關閉' : '播放中'}</button>
         <button class="btn" data-act="volStep" data-d="-1" aria-label="小聲一點">−</button><b class="num">音量 ${Math.round((c.vol==null?.6:c.vol)*100)}%</b><button class="btn" data-act="volStep" data-d="1" aria-label="大聲一點">＋</button>
         <span class="muted" style="font-size:13px">${c.mus===false ? '' : musicMood(c) ? '這一頁：'+MOOD_NAME[musicMood(c)]+'配樂'+((MUSIC[auBase(musicMood(c))]||[]).length ? '（'+MUSIC[auBase(musicMood(c))].length+' 首輪播）' : '') : '這一頁：安靜（致詞）'}</span></div>
@@ -1803,8 +1803,9 @@ const CUE2 = {
   'gift': ["（幫忙請九位照名次排好，選號時把號碼大聲複誦一次。）"],
   'card:11': ["今晚的合照都在手機「照片牆」，可以直接存下來。", "想唱歌的請到 KTV 這邊點歌。"]
 };
-function cue2Lines(pg, c){ if(c.bd || pg.k==='q' || pg.k==='qr' || pg.k==='qrank') return []; return (CUE2[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || []).map(x=>x.replace(/\{TN\}/g, tmZh())); }
+function cue2Lines(pg, c){ if(c.bd || c.lg || pg.k==='q' || pg.k==='qr' || pg.k==='qrank') return []; return (CUE2[pg.k==='card' ? 'card:'+pg.i : pg.r!=null ? pg.k+':'+pg.r : pg.k] || []).map(x=>x.replace(/\{TN\}/g, tmZh())); }
 function cueLines(pg, c){
+  if(c.lg) return ['跟大家介紹一下，**我們又有貴賓到了**。', `掌聲歡迎${lgList(c).map(x=>{ const q = guestParts(x); return '**'+[q.t,q.nm,q.h].filter(Boolean).join(' ')+'**'; }).join('、')}！`, '謝謝您今晚來陪我們。', '（介紹完按「收起補介紹」或「下一步」，投影幕回到原本的畫面。）'];
   if(c.bd) return ['〔蛋糕推出來，蠟燭點好〕','開唱之前，今天現場有**壽星**。'+(c.bdn?`**${c.bdn}**，請到台前來！`:''),'KTV 第一首，全場一起唱**生日快樂歌**。音樂請下！','（生日快樂歌由 KTV 機播放，請負責 KTV 的人先點好待命。）','（唱完）許願、吹蠟燭！**生日快樂！**（可以按「🎉 再放一次拉炮」。）','（請壽星說一句話；蛋糕交給工作人員切。）','（再按一次「慶生畫面」或「下一步」收起，正式開唱。）'];
   if(pg.k==='q' || pg.k==='qr'){ const B = bank(), Q = B[pg.i]; if(!Q) return [];
     if(pg.k==='q') return [`第 ${pg.i+1} 題。**${Q.q}**`, isOX(Q) ? '（OX 題：對的按 O，錯的按 X。）' : '（'+Q.o.map((o,j)=>'ABCD'[j]+' '+o).join('／')+'）', '（倒數結束後會自動公布答案，不用按。）'];
@@ -1815,7 +1816,7 @@ function cueLines(pg, c){
 function cueHTML(pg, c){ const L = cueLines(pg, c), L2 = cue2Lines(pg, c), f = x => esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
   return `<div class="cue"><span class="hd">講稿</span>${L.length ? L.map(x=> x[0]==='〔' ? `<span class="do">${f(x)}</span>` : x[0]==='（' ? `<span class="nt">${f(x)}</span>` : `<p>${f(x)}</p>`).join('') : '<span class="nt">這一頁沒有固定講稿，自由發揮。</span>'}${L2.length ? `<div class="cue2"><span class="hd">副主持人可以補充</span>${L2.map(x=> x[0]==='（' ? `<span class="nt">${f(x)}</span>` : `<p>${f(x)}</p>`).join('')}</div>` : ''}</div>`; }
 /* 提詞畫面（網址加 #cue）：另一位主持人用手機看稿，跟著控場翻頁自動換，不能操作 */
-function renderCue(){ const c = ctrl(), P = pages(), i = curPage(P), cur = P[i], nx = P[i+1], st = liveStatus(c), ov = c.qr ? '報到畫面' : c.rd ? '活動流程' : c.cy ? '創友會時間' : c.bd ? '慶生畫面' : (c.zk && S().uploads[c.zk]) ? '放大合照' : '';
+function renderCue(){ const c = ctrl(), P = pages(), i = curPage(P), cur = P[i], nx = P[i+1], st = liveStatus(c), ov = c.qr ? '報到畫面' : c.rd ? '活動流程' : c.cy ? '創友會時間' : c.bd ? '慶生畫面' : c.lg ? '補介紹來賓' : (c.zk && S().uploads[c.zk]) ? '放大合照' : '';
   setHTML($('#cueMain'), `<div class="live-main" style="max-width:720px;margin:0 auto">
     <div class="nowcard"><div class="now-top"><span class="eyebrow">提詞畫面</span><span class="num">第 ${i+1} / ${P.length} 頁</span></div><div class="now-title">${esc(cur.t)}</div>${st ? `<div class="now-st">${st}</div>` : ''}${ov ? `<div class="now-ov">投影幕目前蓋著「${ov}」</div>` : ''}</div>
     ${cueHTML(cur, c)}
@@ -1831,9 +1832,10 @@ function prepGuest(){ const g = guests(); return `<div class="card" style="displ
   <span class="muted" style="font-size:14px">一行一位，照介紹的順序填。可以只寫姓名，也可以寫「頭銜 姓名」（中間空一格），頭銜會用小字顯示在姓名上方。例：政大EMBA校友會理事長 王大明</span>
   <textarea id="guestTxt" rows="10" placeholder="政大EMBA校友會理事長 王大明&#10;創友會理事長 陳小華&#10;李老師" style="width:100%;border:2px solid var(--ink);border-radius:10px;padding:10px;font:inherit;font-size:16px;line-height:1.6;resize:vertical">${esc(g.join('\n'))}</textarea>
   <div class="hrow"><button class="btn pri" data-act="guestSave">儲存名單</button><span class="muted" id="guestMsg" style="font-size:14px">${g.length ? `目前 ${g.length} 位` : '還沒填；沒填的話那一頁只顯示「來賓介紹」四個大字'}</span></div></div>`; }
-function screenGuests(){ // 來賓介紹頁：6 位以內用貼圖一排站開，更多人就把名字排滿畫面
-  const g = guests(), n = g.length, cols = n<=4 ? 1 : n<=10 ? 2 : n<=18 ? 3 : 4, rows = Math.ceil(n/cols), IM = GUEST_IMG();
-  const head = `<div class="s-head"><h1 class="s-title">來賓<span class="s-gold">介紹</span></h1><span class="s-sub">創十二 班聯會交接晚宴・歡迎蒞臨</span></div>`;
+const lgList = c => String((c && c.lgn)||'').split(/[、,，\n]/).map(x=>x.replace(/\u3000/g,' ').trim()).filter(Boolean); // 補介紹的來賓（晚到的），格式和來賓名單一樣：身分 姓名 稱謂
+function screenGuests(gl, late){ // 來賓介紹頁：6 位以內用貼圖一排站開，更多人就把名字排滿畫面
+  const g = gl || guests(), n = g.length, cols = n<=4 ? 1 : n<=10 ? 2 : n<=18 ? 3 : 4, rows = Math.ceil(n/cols), IM = GUEST_IMG();
+  const head = `<div class="s-head"><h1 class="s-title">${late?'歡迎':'來賓'}<span class="s-gold">${late?'貴賓':'介紹'}</span></h1><span class="s-sub">${late?'剛抵達的貴賓・掌聲歡迎':'創十二 班聯會交接晚宴・歡迎蒞臨'}</span></div>`;
   if(n<=6) return head + `<div class="gsts" style="--w:${Math.min(17, 92/n).toFixed(2)}cqw">${g.map(x=>{ const q = guestParts(x); return `<div class="gst">${IM[q.nm] ? `<img src="${IM[q.nm]}" alt="">` : `<i>${esc(q.nm.slice(0,1))}</i>`}<span class="rl${q.t?'':' no'}">${esc(q.t||'來賓')}</span><b>${esc(q.nm)}${q.h?`<small>${esc(q.h)}</small>`:''}</b></div>`; }).join('')}</div>`;
   return head + `<div class="guests" style="grid-template-columns:repeat(${cols},minmax(0,1fr));font-size:min(${(60/rows*.34).toFixed(2)}cqh, ${(86/cols/7.5).toFixed(2)}cqw)">${g.map(x=>{ const q = guestParts(x); return `<div>${q.t?`<small>${esc(q.t)}</small>`:''}<b>${esc(q.nm)}${q.h?' '+esc(q.h):''}</b></div>`; }).join('')}</div>`; }
 function prepRundown(c){ return `<div class="card" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"><b>時間順延／提前 <span class="muted" style="font-weight:400">${rdShiftTxt(c) ? '目前'+rdShiftTxt(c) : '目前照原訂時間'}</span></b>
@@ -1934,6 +1936,7 @@ function screenHTML(c){ // 投影幕這一頁的內容；主持人畫面的縮�
   if(c.cy) return screenCY();
   { const key = c.bd ? 'on'+(c.pop||0) : ''; if(key !== (window._bdPop||'')){ window._bdPop = key; if(c.bd) setTimeout(()=>poppers(3), 350); } } // 慶生畫面一打開就放拉炮；主持人按「再放一次」也會放
   if(c.bd) return screenBD();
+  if(c.lg && lgList(c).length) return screenGuests(lgList(c), true);
   if(c.zk && S().uploads[c.zk]) return screenZoom(c);
   if(c.rd || c.phase==='rundown') return screenRundown(c);
   if(c.phase==='card') return screenCard(c);
@@ -1959,7 +1962,7 @@ function renderScreen(){
   else clearDanmaku();
 }
 /* 投影幕翻頁：鍵盤左右鍵（簡報筆的 PageUp/PageDown、空白鍵也可以）或右下角按鈕。每一頁對應一個流程步驟，往右翻就是執行下一步 */
-function pages(){ // 順序：祝福彈幕 → 流程 → 四段致詞 → 開動 → 快問快答 → 交接儀式 → 大合照 → 拼圖／排序 → 合照遊戲 → 頒獎
+function pages(){ // 順序：祝福彈幕 → 流程 → 來賓介紹與兩段致詞 → 開動 → 快問快答 → 交接儀式 → 大合照 → 拼圖／排序 → 合照遊戲 → 頒獎
   const P = [{k:'lobby', t:'拾心意・祝福彈幕'}, {k:'card', i:12, t:'開場・活動名稱'}, ...[0,1,2,7].map(i=>({k:'card', i, t:CARDS[i]})), {k:'quiz0', t:'拾記憶・快問快答說明'}];
   bank().forEach((_,i)=> P.push({k:'q', i, t:`第 ${i+1} 題`}, {k:'qr', i, t:`第 ${i+1} 題答案`}));
   if(bank().length) P.push({k:'qrank', t:'拾記憶・快答排行榜'});
@@ -2017,7 +2020,7 @@ let turnAt = 0;
 async function turn(d){
   if(!isHostClient()){ $('#pinBox').hidden = false; $('#sPin').value=''; $('#sPinErr').textContent=''; $('#sPin').focus(); return; }
   const now = Date.now(); if(now - turnAt < 500) return; turnAt = now; // 防止連按兩下跳過一頁
-  if(ctrl().qr || ctrl().rd || ctrl().cy || ctrl().bd || ctrl().zk){ if(d>0) await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, zk:''}); return; }   // 報到畫面時按下一頁：收起，回到原本那一頁
+  if(ctrl().qr || ctrl().rd || ctrl().cy || ctrl().bd || ctrl().lg || ctrl().zk){ if(d>0) await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); return; }   // 報到畫面時按下一頁：收起，回到原本那一頁
   const P = pages(), i = curPage(P) + d;
   if(i<0){ await store.patch('meta','control',{qr:true}); return; }                  // 在第 1 頁再往前翻：叫出報到畫面
   if(i>=P.length) return;
@@ -2303,15 +2306,18 @@ const A = {
   hsub(b){ hSub[b.dataset.g] = b.dataset.t; render(); },
   goGame(){ hTab = 'games'; hSub.gm = ctrl().phase; render(); },
   async rdJump(b){ const k = +b.dataset.i; if(window._jumpArm!==k){ window._jumpArm = k; render(); setTimeout(()=>{ if(window._jumpArm===k){ window._jumpArm = null; render(); } }, 3000); return; }
-    window._jumpArm = null; const pg = pages().find(x=>RUNDOWN[k].ph.includes(pageKey(x))); if(pg){ await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, zk:''}); await goPage(pg); } },
+    window._jumpArm = null; const pg = pages().find(x=>RUNDOWN[k].ph.includes(pageKey(x))); if(pg){ await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); await goPage(pg); } },
   turn(b){ b.blur(); turn(+b.dataset.d); },
-  qrScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()){ $('#pinBox').hidden = false; $('#sPin').value=''; $('#sPin').focus(); return; } store.patch('meta','control',{qr:!ctrl().qr, rd:false, cy:false, bd:false, zk:''}); },
-  rdScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()){ $('#pinBox').hidden = false; $('#sPin').value=''; $('#sPin').focus(); return; } store.patch('meta','control',{rd:!ctrl().rd, qr:false, cy:false, bd:false, zk:''}); },
-  zoomScreen(b){ if(!isHostClient()) return; const k = b.dataset.k; store.patch('meta','control',{zk: ctrl().zk===k ? '' : k, qr:false, rd:false, cy:false, bd:false}); },
-  bdScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; store.patch('meta','control',{bd:!ctrl().bd, qr:false, rd:false, cy:false, zk:''}); },
+  qrScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()){ $('#pinBox').hidden = false; $('#sPin').value=''; $('#sPin').focus(); return; } store.patch('meta','control',{qr:!ctrl().qr, rd:false, cy:false, bd:false, lg:false, zk:''}); },
+  rdScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()){ $('#pinBox').hidden = false; $('#sPin').value=''; $('#sPin').focus(); return; } store.patch('meta','control',{rd:!ctrl().rd, qr:false, cy:false, bd:false, lg:false, zk:''}); },
+  zoomScreen(b){ if(!isHostClient()) return; const k = b.dataset.k; store.patch('meta','control',{zk: ctrl().zk===k ? '' : k, qr:false, rd:false, cy:false, bd:false, lg:false}); },
+  bdScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; store.patch('meta','control',{bd:!ctrl().bd, qr:false, rd:false, cy:false, lg:false, zk:''}); },
+  lgScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; if(ctrl().lg){ store.patch('meta','control',{lg:false}); return; }
+    const n = prompt('剛到的來賓是哪一位？\n格式：身分 姓名 稱謂（例如「創13 陳亦伸 學長」）；多位用「、」分開', ctrl().lgn || '創13 陳亦伸 學長、創13 林博舜 學長'); if(n==null || !n.trim()) return;
+    store.patch('meta','control',{lgn:n.trim(), lg:true, qr:false, rd:false, cy:false, bd:false, zk:''}); },
   bdPop(b){ if(b && b.blur) b.blur(); if(!isHostClient() || !ctrl().bd) return; store.patch('meta','control',{pop:Date.now()}); },
   bdName(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; const n = prompt('壽星的名字（多位用「、」分開；留空白就只顯示生日快樂）', ctrl().bdn||''); if(n!=null) store.patch('meta','control',{bdn:n.trim()}); },
-  cyScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; store.patch('meta','control',{cy:!ctrl().cy, qr:false, rd:false, bd:false, zk:''}); },
+  cyScreen(b){ if(b && b.blur) b.blur(); if(!isHostClient()) return; store.patch('meta','control',{cy:!ctrl().cy, qr:false, rd:false, bd:false, lg:false, zk:''}); },
   screenPin(){ if($('#sPin').value===CONFIG.hostPin){ hostOK = true; SS.set('c12host','1'); $('#pinBox').hidden = true; } else $('#sPinErr').textContent = '密碼不對'; },
   screenPinX(){ $('#pinBox').hidden = true; },
   qrBig(){ const d = document.createElement('div'); d.className = 'lightbox'; d.style.background = '#fff';
@@ -2334,7 +2340,7 @@ const A = {
   copyLink(b){ const u = b.dataset.u, ok = ()=>{ b.textContent = '已複製 ✓'; setTimeout(()=>b.textContent=b.dataset.keep||'複製專屬連結', 1500); }; try{ navigator.clipboard.writeText(u).then(ok, ()=>prompt2(u)); }catch(e){ prompt2(u); } function prompt2(t){ b.textContent = t; } },
   async rosterClear(){ await store.set('meta','roster',{items:[]}); $('#hRosterMsg').textContent = '名冊已清除'; },
   hostLogin(){ if($('#hPin').value===CONFIG.hostPin){ hostOK=true; SS.set('c12host','1'); render(); } else $('#hPinErr').textContent='密碼不對'; },
-  phase(b){ store.patch('meta','control',{phase:b.dataset.p, qr:false, rd:false, cy:false, bd:false, zk:''}); },
+  phase(b){ store.patch('meta','control',{phase:b.dataset.p, qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); },
   wipe1(){ window._wipeArm=true; render(); },
   wipe0(){ window._wipeArm=false; render(); },
   async wipe2(){ window._wipeArm=false; await store.wipe(); await store.set('meta','puzzle',{groupsJson:'[]'}); tlOrder = []; if(PREVIEW){ ME=null; } },
@@ -2350,8 +2356,8 @@ const A = {
   g2Toggle(b){ const id = b.dataset.id; store.patch('players', id, {noG2: !noG2(S().players[id])}); },
   segOpen(b){ window._seg = +b.dataset.i; render(); },
   async segJump(b){ const k = +b.dataset.i, P = pages(), so = window._segOf || [], at = curPage(P); if(so[at]===k) return; // 點目前這一段不動；點別段＝投影幕直接跳到那一段的第一頁
-    const j = so.indexOf(k); if(j<0) return; const c = ctrl(); if(c.qr || c.rd || c.cy || c.bd || c.zk) await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, zk:''}); await goPage(P[j]); },
-  async pgJump(b){ const pg = pages()[+b.dataset.i]; if(!pg) return; const c = ctrl(); if(c.qr || c.rd || c.cy || c.bd || c.zk) await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, zk:''}); await goPage(pg); },
+    const j = so.indexOf(k); if(j<0) return; const c = ctrl(); if(c.qr || c.rd || c.cy || c.bd || c.lg || c.zk) await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); await goPage(P[j]); },
+  async pgJump(b){ const pg = pages()[+b.dataset.i]; if(!pg) return; const c = ctrl(); if(c.qr || c.rd || c.cy || c.bd || c.lg || c.zk) await store.patch('meta','control',{qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); await goPage(pg); },
   delP(b){ window._delArm=b.dataset.id; render(); },
   signinGo(){ LS.set('c12signin','1'); render(); location.href = CONFIG.signinURL; },
   signinDone(){ LS.set('c12signin','1'); render(); },
@@ -2374,8 +2380,8 @@ const A = {
   optMv(b){ const B=readBank(), Q=B[+b.dataset.i], j=+b.dataset.j, k=j+(+b.dataset.d); if(!Q||k<0||k>=Q.o.length) return; [Q.o[j],Q.o[k]]=[Q.o[k],Q.o[j]]; Q.a = Q.a===j ? k : Q.a===k ? j : Q.a; renderBankFrom(B); const m=$('#bankMsg'); if(m) m.textContent='選項順序已調整，還沒儲存'; },
   bankDel(b){ const B=readBank(); B.splice(+b.dataset.i,1); renderBankFrom(B); },
   async bankSave(){ const B=readBank().filter(x=>x.q && x.o.every(Boolean)); await store.set('meta','bank',{items:B}); renderBank(); const m=$('#bankMsg'); if(m) m.textContent=`已儲存 ${B.length} 題`; },
-  cardGo(b){ store.patch('meta','control',{phase:'card', card:+b.dataset.i, qr:false, rd:false, cy:false, bd:false, zk:''}); },
-  cerGo(b){ const i = +b.dataset.i; store.patch('meta','control',{phase:'bless', cer:i, blessOpen:i!==1, qr:false, rd:false, cy:false, bd:false, zk:''}); },
+  cardGo(b){ store.patch('meta','control',{phase:'card', card:+b.dataset.i, qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); },
+  cerGo(b){ const i = +b.dataset.i; store.patch('meta','control',{phase:'bless', cer:i, blessOpen:i!==1, qr:false, rd:false, cy:false, bd:false, lg:false, zk:''}); },
   async guestSave(){ await store.set('meta','guests',{text:$('#guestTxt').value.split('\n').map(x=>x.replace(/\u3000/g,' ').trim()).filter(Boolean).join('\n')}); const m=$('#guestMsg'); if(m) m.textContent = `已儲存 ${guests().length} 位`; },
   cerSave(){ store.set('meta','ceremony',{l1:$('#cer_l1').value.trim(), l2:$('#cer_l2').value.trim(), l3:$('#cer_l3').value.trim()}); },
   blessOpen(b){ store.patch('meta','control',{blessOpen: b.dataset.v==='1'}); },
@@ -2925,7 +2931,7 @@ function seedDemo(){
     const K = i => J('card', CARDS[i].replace('班聯會','').replace('致詞','').trim(), i);
     // 依當晚實際順序排列
     $('#pvJump').innerHTML = '<span style="margin-left:0">跳到畫面（依流程順序）：</span>' + J('qr','報到畫面（選用）') + J('lobby','拾心意・祝福彈幕') + J('card','開場・活動名稱',12) + J('rd','活動流程（備用）')
-      + '<span>致詞</span>' + [0,1,2,3].map(K).join('') + K(7)
+      + '<span>致詞</span>' + [0,1,2].map(K).join('') + K(7)
       + '<span>遊戲一 拾記憶</span>' + J('quiz','出題') + J('quizr','公布') + J('qrank','排行')
       + '<span>交接儀式</span>' + K(8) + K(4) + J('cer3','給卸任祝福') + J('cer1','信物交接') + K(15) + K(5) + K(13) + J('cer4','給新任祝福') + K(6)
       + '<span>遊戲二 拾夥伴</span>' + J('pz0','說明') + J('pz1','進行中') + J('pz2','成績') + J('pzc','聊近況') + '<span>拾時光</span>' + J('tl0','說明') + J('tl1','進行中') + J('tl2','公布') + J('tl3','對照') + K(10)
